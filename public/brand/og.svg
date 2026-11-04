@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#FFFDF8"/>
+  <rect x="0" y="0" width="1200" height="630" fill="url(#g)"/>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFDF8"/>
+      <stop offset="0.55" stop-color="#F4EFE4"/>
+      <stop offset="1" stop-color="#E8EFE8"/>
+    </linearGradient>
+  </defs>
+  <circle cx="980" cy="120" r="160" fill="#E0A91A" fill-opacity="0.22"/>
+  <circle cx="180" cy="520" r="180" fill="#1B2A41" fill-opacity="0.08"/>
+  <text x="96" y="290" fill="#1B2A41" font-family="Georgia, serif" font-size="72" font-weight="600">Mentorbees</text>
+  <text x="96" y="360" fill="#31415C" font-family="Arial, sans-serif" font-size="28">Achieve all your goals. Receive all the help you need.</text>
+  <rect x="96" y="410" width="180" height="8" rx="4" fill="#E0A91A"/>
+</svg>

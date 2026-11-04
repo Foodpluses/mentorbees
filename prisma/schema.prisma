@@ -1,0 +1,235 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MENTOR
+  MENTEE
+}
+
+enum SubscriptionInterval {
+  MONTHLY
+  BI_ANNUAL
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  CANCELLED
+  PAST_DUE
+}
+
+enum JobPostStatus {
+  OPEN
+  IN_PROGRESS
+  CLOSED
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  passwordHash  String
+  firstName     String
+  lastName      String
+  mobile        String?
+  role          Role
+  currency      String    @default("GBP")
+  townCity      String?
+  postalCode    String?
+  country       String?
+  imageUrl      String?
+  emailVerified DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  mentorProfile  MentorProfile?
+  menteeProfile  MenteeProfile?
+  subscriptions  Subscription[]
+  jobPosts       JobPost[]      @relation("PostedBy")
+  reviewsGiven   Review[]       @relation("ReviewsGiven")
+  reviewsReceived Review[]      @relation("ReviewsReceived")
+  blogPosts      BlogPost[]
+  contactMessages ContactMessage[]
+}
+
+model MentorProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  designation     String?
+  bio             String?  @db.Text
+  companyWorked   String?
+  availability    String?
+  yearsExperience Int      @default(0)
+  hourlyRate      Decimal  @default(0) @db.Decimal(10, 2)
+  rateCurrency    String   @default("GBP")
+  isFeatured      Boolean  @default(false)
+  isApproved      Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skills         Skill[]
+  technologies   Technology[]
+  industries     Industry[]
+  certifications Certification[]
+}
+
+model MenteeProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  bio       String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skills       Skill[]
+  technologies Technology[]
+}
+
+model Skill {
+  id      String @id @default(cuid())
+  name    String @unique
+  mentors MentorProfile[]
+  mentees MenteeProfile[]
+  jobs    JobPost[]
+}
+
+model Technology {
+  id      String @id @default(cuid())
+  name    String @unique
+  mentors MentorProfile[]
+  mentees MenteeProfile[]
+  jobs    JobPost[]
+}
+
+model Industry {
+  id      String @id @default(cuid())
+  name    String @unique
+  mentors MentorProfile[]
+  jobs    JobPost[]
+}
+
+model Certification {
+  id      String @id @default(cuid())
+  name    String @unique
+  mentors MentorProfile[]
+}
+
+model Plan {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  name         String
+  description  String
+  monthlyPrice Decimal  @db.Decimal(10, 2)
+  biAnnualPrice Decimal @db.Decimal(10, 2)
+  currency     String   @default("GBP")
+  isFree       Boolean  @default(false)
+  sortOrder    Int      @default(0)
+  features     String[]
+  interviewSessions Int @default(1)
+  projectSessions   Int @default(1)
+  assessmentSessions Int @default(1)
+  jobAppsPerWeek    Int @default(90)
+  accentColor  String   @default("#1B2A41")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id                 String               @id @default(cuid())
+  userId             String
+  planId             String
+  interval           SubscriptionInterval @default(MONTHLY)
+  status             SubscriptionStatus   @default(TRIALING)
+  trialEndsAt        DateTime?
+  currentPeriodStart DateTime             @default(now())
+  currentPeriodEnd   DateTime
+  cancelAtPeriodEnd  Boolean              @default(false)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan Plan @relation(fields: [planId], references: [id])
+}
+
+model SessionProgram {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  summary     String
+  body        String   @db.Text
+  duration    String?
+  isFeatured  Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model JobPost {
+  id          String        @id @default(cuid())
+  title       String
+  description String        @db.Text
+  status      JobPostStatus @default(OPEN)
+  postedById  String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  postedBy     User         @relation("PostedBy", fields: [postedById], references: [id], onDelete: Cascade)
+  industries   Industry[]
+  skills       Skill[]
+  technologies Technology[]
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  rating     Int
+  comment    String?  @db.Text
+  reviewerId String
+  mentorId   String
+  createdAt  DateTime @default(now())
+
+  reviewer User @relation("ReviewsGiven", fields: [reviewerId], references: [id], onDelete: Cascade)
+  mentor   User @relation("ReviewsReceived", fields: [mentorId], references: [id], onDelete: Cascade)
+}
+
+model BlogPost {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  excerpt     String
+  content     String    @db.Text
+  coverUrl    String?
+  publishedAt DateTime?
+  authorId    String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  author User? @relation(fields: [authorId], references: [id])
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  message   String   @db.Text
+  isRead    Boolean  @default(false)
+  userId    String?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+}
+
+model SiteSetting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String @db.Text
+}

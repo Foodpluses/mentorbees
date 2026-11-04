@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: mentorbees-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mentorbees
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: mentorbees
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - mentorbees_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mentorbees -d mentorbees"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mentorbees_pg:

@@ -1,0 +1,614 @@
+import { PrismaClient, Role } from "@prisma/client";
+import bcrypt from "bcryptjs";
+
+const prisma = new PrismaClient();
+
+const skills = [
+  "Mobile Testing",
+  "Software Development Lifecycle",
+  "Software Test Life Cycle",
+  "SQL Testing",
+  "System Integration Testing",
+  "TDD",
+  "TestNG",
+  "Unit Testing",
+  "UNIX Testing",
+  "Usability Testing",
+  "User Acceptance Testing",
+  "V-Model",
+  "Waterfall",
+  "Web Services",
+  "Web Testing",
+  "Webdriver",
+  "White box Testing",
+  "Agile Testing",
+  "API Testing",
+  "Automation Testing",
+  "BDD",
+  "Big Data Testing",
+  "Continuous Integration Testing",
+  "Database Testing",
+  "DevOps",
+  "Load Testing",
+  "Performance Testing",
+  "RAD",
+  "SCRUM",
+  "Security Testing",
+];
+
+const technologies = [
+  "Appium",
+  "Application Lifecycle Management",
+  "Bugzilla",
+  "Jira",
+  "JMeter",
+  "Loadrunner",
+  "Oracle",
+  "Postman",
+  "QTP",
+  "Quality Center",
+  "Ranorex",
+  "RestAPI",
+  "Selenium",
+  "Soap UI",
+  "SQL Server",
+  "SSMS",
+  "Test Complete",
+  "Test Rail",
+  "Toad",
+  "UFT",
+  "Unix",
+  "Watir",
+];
+
+const industries = [
+  "Advertising",
+  "Agriculture, Forestry & Fishing",
+  "Call Centre & Customer Services",
+  "Community & Sport",
+  "Construction & Civil Engineering",
+  "Consulting & Corporate Strategy",
+  "Defence, Military & Armed Forces",
+  "Education",
+  "Engineering",
+  "Entertainment",
+  "Finance, Accounting & Banking",
+  "Food & Hospitality",
+  "Healthcare & Medical",
+  "HR & Recruitment",
+  "IT & Telecommunications",
+  "Legal",
+  "Manufacturing",
+  "Media",
+  "Mining, Energy, Oil & Gas",
+  "Office & Administration",
+  "Real Estate & Property",
+  "Retail & Consumer Products",
+  "Sales & Marketing",
+  "Science, Biotech & Pharmaceuticals",
+  "Self Employment",
+  "Trades & Services",
+  "Transport & Logistics",
+  "Travel & Tourism",
+];
+
+const certifications = [
+  "ISTQB Foundation",
+  "ISTQB Intermediate",
+  "ISTQB Advance",
+  "ISTQB Agile Tester",
+  "CSTE",
+  "OCA",
+  "OCP",
+  "PRINCE 2",
+  "AWS",
+  "6 Sigma",
+  "SAP",
+  "ALM/QC Certified",
+  "QTP Certified",
+  "SCRUM Master",
+];
+
+async function main() {
+  for (const name of skills) {
+    await prisma.skill.upsert({ where: { name }, update: {}, create: { name } });
+  }
+  for (const name of technologies) {
+    await prisma.technology.upsert({
+      where: { name },
+      update: {},
+      create: { name },
+    });
+  }
+  for (const name of industries) {
+    await prisma.industry.upsert({
+      where: { name },
+      update: {},
+      create: { name },
+    });
+  }
+  for (const name of certifications) {
+    await prisma.certification.upsert({
+      where: { name },
+      update: {},
+      create: { name },
+    });
+  }
+
+  const plans = [
+    {
+      slug: "freemium",
+      name: "Freemium",
+      description:
+        "Complimentary sessions exposing you to the perks of joining Mentorbees.",
+      monthlyPrice: 0,
+      biAnnualPrice: 0,
+      isFree: true,
+      sortOrder: 1,
+      accentColor: "#2F6FED",
+      interviewSessions: 1,
+      projectSessions: 1,
+      assessmentSessions: 1,
+      features: [
+        "1 Interview Q&A session",
+        "1 Live work project presentation",
+        "1 Pre-interview task review",
+        "Lifetime access to company interview questions",
+        "1 job-spec review before interview",
+        "1 job application assist",
+        "1 on-the-job support session",
+        "Apply on your behalf up to 90/week",
+      ],
+    },
+    {
+      slug: "medium",
+      name: "Medium",
+      description:
+        "For those looking to apply for jobs immediately after training.",
+      monthlyPrice: 15.99,
+      biAnnualPrice: 79.99,
+      sortOrder: 2,
+      accentColor: "#C9A227",
+      interviewSessions: 2,
+      projectSessions: 2,
+      assessmentSessions: 2,
+      features: [
+        "2 Interview Q&A sessions",
+        "2 Live work project presentations",
+        "2 Pre-interview task reviews",
+        "Lifetime access to company interview questions",
+        "1 job-spec review before interview",
+        "1 job application assist",
+        "1 on-the-job support session",
+        "Apply on your behalf up to 90/week",
+      ],
+    },
+    {
+      slug: "premium",
+      name: "Premium",
+      description:
+        "For those seeking more coaching before interviews and applications.",
+      monthlyPrice: 22.99,
+      biAnnualPrice: 119.99,
+      sortOrder: 3,
+      accentColor: "#8B3A3A",
+      interviewSessions: 3,
+      projectSessions: 3,
+      assessmentSessions: 3,
+      features: [
+        "3 Interview Q&A sessions",
+        "3 Live work project presentations",
+        "3 Pre-interview task reviews",
+        "Lifetime access to company interview questions",
+        "1 job-spec review before interview",
+        "1 job application assist",
+        "1 on-the-job support session",
+        "Apply on your behalf up to 90/week",
+      ],
+    },
+    {
+      slug: "optimum",
+      name: "Optimum",
+      description:
+        "For those already in roles who want to bounce back stronger.",
+      monthlyPrice: 33.99,
+      biAnnualPrice: 179.99,
+      sortOrder: 4,
+      accentColor: "#2F6B4F",
+      interviewSessions: 5,
+      projectSessions: 5,
+      assessmentSessions: 5,
+      features: [
+        "4/5 Interview Q&A sessions",
+        "4/5 Live work project presentations",
+        "4/5 Pre-interview task reviews",
+        "Lifetime access to company interview questions",
+        "1 job-spec review before interview",
+        "1 job application assist",
+        "1 on-the-job support session",
+        "Apply on your behalf up to 90/week",
+      ],
+    },
+  ];
+
+  for (const plan of plans) {
+    await prisma.plan.upsert({
+      where: { slug: plan.slug },
+      update: plan,
+      create: plan,
+    });
+  }
+
+  const programs = [
+    {
+      slug: "interview-qa",
+      title: "Common Interview Q & A",
+      summary:
+        "Weekly practice with mentors who break down real software testing interview questions.",
+      duration: "1hr weekly",
+      isFeatured: true,
+      sortOrder: 1,
+      body: `Interviewing is a skill and it needs practicing. Going through the motions of an interview helps build confidence and eliminate imposter syndrome.
+
+In this 1hr weekly session, 3 mentors with hiring experience will act as technical interviewers and break down standard software testing questions that you might come across in one of your future interviews.
+
+You will get valuable feedback on best answers to give, what to improve about your knowledge, answering questions strategically and thoughtfully, and how to avoid answers or behaviours that might put off hiring managers.`,
+    },
+    {
+      slug: "live-project-demo",
+      title: "Live Project Demo",
+      summary:
+        "Sit with a mentor as they walk through a real live work project they shipped.",
+      duration: "1hr weekly",
+      isFeatured: true,
+      sortOrder: 2,
+      body: `A strategy is needed to accomplish a career change or look for a new job with in-demand skills you don't have. Learning a new set of skills by yourself is a daunting task. One of our mentors could be the inside view you need.
+
+In this 1hr weekly session, a mentor will sit down with you and show you around the platform or real live work project they worked on in the past. You will learn the project architecture, tested functionality, testing tools used, challenges faced and most importantly a typical day in the office working on the project.
+
+This could simply be an implementation of API testing on a Cash ISA/PEP product to using Appium to perform mobile automation of a Wealth Management System.`,
+    },
+    {
+      slug: "assessment-prep",
+      title: "Pre Interview Assessment Prep",
+      summary:
+        "Review real pre-employment assessments with a mentor before you submit.",
+      duration: "30min weekly",
+      isFeatured: true,
+      sortOrder: 3,
+      body: `Pre-employment assessment is a test given to job candidates by a potential employer prior to hiring or attending interviews. It helps identify candidates who possess the right disposition and potential for the job.
+
+You will have access to a 30 minutes weekly session, where a mentor will review typical real live pre interview assessment questions with you.
+
+You can also book an on-demand 1on1 session if you have an urgent one to submit. A mentor will sit with you to review and provide solutions to your assessment.`,
+    },
+    {
+      slug: "interview-coaching",
+      title: "Pre Interview Coaching",
+      summary:
+        "On-demand mock interviews and job-spec reviews with actionable feedback.",
+      duration: "On demand",
+      isFeatured: false,
+      sortOrder: 4,
+      body: `You have some big interviews coming up? You need mock interviews specific to the industry interviewing you? Or you simply need a pair of experienced eyes to review your job specs?
+
+In this on-demand session, a mentor will act as a technical interviewer and review your job specs with you, ask questions and evaluate your replies. You will receive actionable and detailed feedback to help you up-level your overall interview skills.`,
+    },
+    {
+      slug: "job-application-assist",
+      title: "Job Application Assist",
+      summary:
+        "ATS-ready applications handled with you — or on your behalf.",
+      duration: "Ongoing",
+      isFeatured: false,
+      sortOrder: 5,
+      body: `Application forms are often the first hurdle in the journey to landing a job. A Mentorbees staff member will not only take up your application process but ensure it meets the criteria of a recruiter's application tracking system (ATS) by tailoring your CV to the various application requirements.`,
+    },
+    {
+      slug: "company-interview-qa",
+      title: "Company's Interview Q and A",
+      summary:
+        "Lifetime access to industry and company-specific interview question banks.",
+      duration: "Lifetime access",
+      isFeatured: false,
+      sortOrder: 6,
+      body: `As a member, you will have access to industry specific interview questions and how each question can be answered based on the company you are applying to.
+
+With these sample company specific interview questions, you will see what being interviewed is like in a multinational, financial, global organisation, public sector, and more.`,
+    },
+  ];
+
+  for (const program of programs) {
+    await prisma.sessionProgram.upsert({
+      where: { slug: program.slug },
+      update: program,
+      create: program,
+    });
+  }
+
+  const passwordHash = await bcrypt.hash("Password123!", 10);
+
+  const admin = await prisma.user.upsert({
+    where: { email: "admin@mentorbees.com" },
+    update: {},
+    create: {
+      email: "admin@mentorbees.com",
+      passwordHash,
+      firstName: "Site",
+      lastName: "Admin",
+      role: Role.ADMIN,
+      country: "United Kingdom",
+    },
+  });
+
+  const apiSkill = await prisma.skill.findUniqueOrThrow({
+    where: { name: "API Testing" },
+  });
+  const autoSkill = await prisma.skill.findUniqueOrThrow({
+    where: { name: "Automation Testing" },
+  });
+  const stlc = await prisma.skill.findUniqueOrThrow({
+    where: { name: "Software Test Life Cycle" },
+  });
+  const selenium = await prisma.technology.findUniqueOrThrow({
+    where: { name: "Selenium" },
+  });
+  const jira = await prisma.technology.findUniqueOrThrow({
+    where: { name: "Jira" },
+  });
+  const postman = await prisma.technology.findUniqueOrThrow({
+    where: { name: "Postman" },
+  });
+  const itIndustry = await prisma.industry.findUniqueOrThrow({
+    where: { name: "IT & Telecommunications" },
+  });
+  const finance = await prisma.industry.findUniqueOrThrow({
+    where: { name: "Finance, Accounting & Banking" },
+  });
+  const istqb = await prisma.certification.findUniqueOrThrow({
+    where: { name: "ISTQB Foundation" },
+  });
+
+  const mentors = [
+    {
+      email: "steve.a@mentorbees.com",
+      firstName: "Steve",
+      lastName: "A",
+      designation: "QA Manager",
+      townCity: "Bexley",
+      country: "United Kingdom",
+      hourlyRate: 35,
+      yearsExperience: 8,
+      bio: "4+ years as a System and Functional tester with a career concentration in Software and Web Testing. Efficient across all stages of the software test life cycle.",
+      skills: [stlc, autoSkill],
+      technologies: [jira, selenium],
+      industries: [itIndustry, finance],
+      certifications: [istqb],
+      isFeatured: true,
+    },
+    {
+      email: "steve.m@mentorbees.com",
+      firstName: "Steve",
+      lastName: "M",
+      designation: "Test Manager",
+      townCity: "Bexley",
+      country: "United Kingdom",
+      hourlyRate: 50,
+      yearsExperience: 10,
+      bio: "Experienced Test Manager focused on enterprise delivery, escalations, and deploying quality practices across authorised environments.",
+      skills: [stlc, apiSkill],
+      technologies: [jira, postman],
+      industries: [itIndustry],
+      certifications: [istqb],
+      isFeatured: true,
+    },
+    {
+      email: "dibya@mentorbees.com",
+      firstName: "Dibyajyoti",
+      lastName: "P",
+      designation: "Software Developer",
+      townCity: "Kendrapara",
+      country: "India",
+      hourlyRate: 25,
+      yearsExperience: 5,
+      bio: "Passionate software developer with over 5 years of experience designing, developing, and maintaining web applications. Mentors on API and automation testing.",
+      skills: [apiSkill, autoSkill],
+      technologies: [selenium, postman],
+      industries: [itIndustry],
+      certifications: [istqb],
+      isFeatured: true,
+    },
+  ];
+
+  for (const mentor of mentors) {
+    const user = await prisma.user.upsert({
+      where: { email: mentor.email },
+      update: {},
+      create: {
+        email: mentor.email,
+        passwordHash,
+        firstName: mentor.firstName,
+        lastName: mentor.lastName,
+        role: Role.MENTOR,
+        townCity: mentor.townCity,
+        country: mentor.country,
+        currency: "GBP",
+      },
+    });
+
+    await prisma.mentorProfile.upsert({
+      where: { userId: user.id },
+      update: {
+        designation: mentor.designation,
+        bio: mentor.bio,
+        hourlyRate: mentor.hourlyRate,
+        yearsExperience: mentor.yearsExperience,
+        isFeatured: mentor.isFeatured,
+        isApproved: true,
+        availability: "Weekday evenings & weekends",
+        skills: { set: mentor.skills.map((s) => ({ id: s.id })) },
+        technologies: { set: mentor.technologies.map((t) => ({ id: t.id })) },
+        industries: { set: mentor.industries.map((i) => ({ id: i.id })) },
+        certifications: {
+          set: mentor.certifications.map((c) => ({ id: c.id })),
+        },
+      },
+      create: {
+        userId: user.id,
+        designation: mentor.designation,
+        bio: mentor.bio,
+        hourlyRate: mentor.hourlyRate,
+        yearsExperience: mentor.yearsExperience,
+        isFeatured: mentor.isFeatured,
+        isApproved: true,
+        availability: "Weekday evenings & weekends",
+        skills: { connect: mentor.skills.map((s) => ({ id: s.id })) },
+        technologies: {
+          connect: mentor.technologies.map((t) => ({ id: t.id })),
+        },
+        industries: { connect: mentor.industries.map((i) => ({ id: i.id })) },
+        certifications: {
+          connect: mentor.certifications.map((c) => ({ id: c.id })),
+        },
+      },
+    });
+  }
+
+  const mentee = await prisma.user.upsert({
+    where: { email: "mentee@mentorbees.com" },
+    update: {},
+    create: {
+      email: "mentee@mentorbees.com",
+      passwordHash,
+      firstName: "Meshack",
+      lastName: "O",
+      role: Role.MENTEE,
+      townCity: "London",
+      country: "United Kingdom",
+      menteeProfile: {
+        create: {
+          bio: "Looking for help preparing for QA interviews and assessments.",
+          skills: { connect: [{ id: apiSkill.id }] },
+          technologies: { connect: [{ id: postman.id }] },
+        },
+      },
+    },
+  });
+
+  const freemium = await prisma.plan.findUniqueOrThrow({
+    where: { slug: "freemium" },
+  });
+
+  const existingSub = await prisma.subscription.findFirst({
+    where: { userId: mentee.id },
+  });
+  if (!existingSub) {
+    const trialEnds = new Date();
+    trialEnds.setDate(trialEnds.getDate() + 7);
+    await prisma.subscription.create({
+      data: {
+        userId: mentee.id,
+        planId: freemium.id,
+        status: "TRIALING",
+        trialEndsAt: trialEnds,
+        currentPeriodEnd: trialEnds,
+      },
+    });
+  }
+
+  const hrIndustry = await prisma.industry.findUniqueOrThrow({
+    where: { name: "HR & Recruitment" },
+  });
+  const communityIndustry = await prisma.industry.findUniqueOrThrow({
+    where: { name: "Community & Sport" },
+  });
+  const steveA = await prisma.user.findUniqueOrThrow({
+    where: { email: "steve.a@mentorbees.com" },
+  });
+
+  const jobPosts = [
+    {
+      title: "I am Meshack. I need help with a registration user story",
+      description:
+        "I need help. User Story 2: As a conference attendee, I want to be able to register online, so that registration is simple and paperless. Looking for acceptance criteria and test ideas.",
+      postedById: mentee.id,
+      industryId: hrIndustry.id,
+      skillId: apiSkill.id,
+    },
+    {
+      title: "Testing Notification",
+      description: "Need guidance reviewing a notification testing scenario.",
+      postedById: steveA.id,
+      industryId: communityIndustry.id,
+      skillId: autoSkill.id,
+    },
+    {
+      title: "New Notification 2",
+      description: "Follow-up help request on notification coverage and edge cases.",
+      postedById: steveA.id,
+      industryId: communityIndustry.id,
+      skillId: stlc.id,
+    },
+  ];
+
+  for (const post of jobPosts) {
+    const existing = await prisma.jobPost.findFirst({
+      where: { title: post.title },
+    });
+    if (!existing) {
+      await prisma.jobPost.create({
+        data: {
+          title: post.title,
+          description: post.description,
+          postedById: post.postedById,
+          industries: { connect: [{ id: post.industryId }] },
+          skills: { connect: [{ id: post.skillId }] },
+        },
+      });
+    }
+  }
+
+  await prisma.blogPost.upsert({
+    where: { slug: "python-docker-practices" },
+    update: {},
+    create: {
+      slug: "python-docker-practices",
+      title: "What is Python Docker? Know New Ways to Use Python with Docker",
+      excerpt:
+        "By using Python with Docker, a lot of time can be saved and resources can be used efficiently.",
+      content:
+        "Docker helps package Python applications with their dependencies so mentors and mentees can reproduce environments consistently during project demos and assessments.",
+      publishedAt: new Date("2023-04-06"),
+      authorId: admin.id,
+    },
+  });
+
+  await prisma.blogPost.upsert({
+    where: { slug: "aws-lambda-best-practices" },
+    update: {},
+    create: {
+      slug: "aws-lambda-best-practices",
+      title: "AWS Lambda — Best Practices",
+      excerpt:
+        "After years of developing Lambda scripts, here are the best practices we follow.",
+      content:
+        "From creating serverless applications to pipelining tasks, these practices help mentees prepare for cloud-focused interview conversations.",
+      publishedAt: new Date("2023-04-06"),
+      authorId: admin.id,
+    },
+  });
+
+  console.log("Seed complete.");
+  console.log("Admin: admin@mentorbees.com / Password123!");
+  console.log("Mentee: mentee@mentorbees.com / Password123!");
+  console.log("Mentor: steve.a@mentorbees.com / Password123!");
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

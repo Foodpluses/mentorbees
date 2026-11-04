@@ -1,0 +1,24 @@
+[Unit]
+Description=Mentorbees Next.js
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=deploy
+Group=deploy
+WorkingDirectory=/var/www/mentorbees
+EnvironmentFile=/var/www/mentorbees/.env
+Environment=NODE_ENV=production
+Environment=PORT=3010
+ExecStart=/usr/bin/npm run start -- -p 3010
+Restart=always
+RestartSec=5
+TimeoutStartSec=90
+LimitNOFILE=65535
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=mentorbees
+
+[Install]
+WantedBy=multi-user.target

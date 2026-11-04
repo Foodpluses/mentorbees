@@ -1,0 +1,119 @@
+import { NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import { z } from "zod";
+import { Role } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+
+const schema = z.object({
+  role: z.enum(["mentee", "mentor"]),
+  firstName: z.string().min(1),
+  lastName: z.string().min(1),
+  email: z.string().email(),
+  mobile: z.string().min(5),
+  password: z.string().min(8),
+  townCity: z.string().optional(),
+  postalCode: z.string().optional(),
+  country: z.string().min(1),
+  currency: z.enum(["GBP", "USD", "EUR"]).default("GBP"),
+  skillIds: z.array(z.string()).min(1),
+  technologyIds: z.array(z.string()).min(1),
+  industryIds: z.array(z.string()).optional(),
+  certificationIds: z.array(z.string()).optional(),
+  companyWorked: z.string().optional(),
+  availability: z.string().optional(),
+  yearsExperience: z.number().optional(),
+  hourlyRate: z.number().optional(),
+  plan: z.string().optional(),
+});
+
+export async function POST(req: Request) {
+  try {
+    const body = schema.parse(await req.json());
+    const email = body.email.toLowerCase();
+
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) {
+      return NextResponse.json(
+        { error: "An account with this email already exists." },
+        { status: 400 },
+      );
+    }
+
+    const passwordHash = await bcrypt.hash(body.password, 10);
+    const role = body.role === "mentor" ? Role.MENTOR : Role.MENTEE;
+
+    const user = await prisma.user.create({
+      data: {
+        email,
+        passwordHash,
+        firstName: body.firstName,
+        lastName: body.lastName,
+        mobile: body.mobile,
+        role,
+        townCity: body.townCity,
+        postalCode: body.postalCode,
+        country: body.country,
+        currency: body.currency,
+      },
+    });
+
+    if (role === Role.MENTEE) {
+      await prisma.menteeProfile.create({
+        data: {
+          userId: user.id,
+          skills: { connect: body.skillIds.map((id) => ({ id })) },
+          technologies: {
+            connect: body.technologyIds.map((id) => ({ id })),
+          },
+        },
+      });
+
+      const plan = await prisma.plan.findUnique({
+        where: { slug: body.plan || "freemium" },
+      });
+      if (plan) {
+        const trialEnds = new Date();
+        trialEnds.setDate(trialEnds.getDate() + 7);
+        await prisma.subscription.create({
+          data: {
+            userId: user.id,
+            planId: plan.id,
+            status: "TRIALING",
+            trialEndsAt: trialEnds,
+            currentPeriodEnd: trialEnds,
+          },
+        });
+      }
+    } else {
+      await prisma.mentorProfile.create({
+        data: {
+          userId: user.id,
+          companyWorked: body.companyWorked,
+          availability: body.availability,
+          yearsExperience: body.yearsExperience || 0,
+          hourlyRate: body.hourlyRate || 0,
+          rateCurrency: body.currency,
+          isApproved: false,
+          skills: { connect: body.skillIds.map((id) => ({ id })) },
+          technologies: {
+            connect: body.technologyIds.map((id) => ({ id })),
+          },
+          industries: {
+            connect: (body.industryIds || []).map((id) => ({ id })),
+          },
+          certifications: {
+            connect: (body.certificationIds || []).map((id) => ({ id })),
+          },
+        },
+      });
+    }
+
+    return NextResponse.json({ ok: true, id: user.id });
+  } catch (error) {
+    console.error(error);
+    return NextResponse.json(
+      { error: "Unable to create account. Check your details and try again." },
+      { status: 400 },
+    );
+  }
+}

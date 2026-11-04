@@ -1,0 +1,328 @@
+import Link from "next/link";
+import { CheckCircle2, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
+import { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { formatMoney, initials } from "@/lib/utils";
+import { parseListParams } from "@/lib/admin-query";
+import {
+  AdminButton,
+  AdminCard,
+  AdminIconAction,
+  AdminSectionHeader,
+  Field,
+} from "@/components/admin/AdminForm";
+import {
+  AdminEmpty,
+  AdminFilters,
+  AdminPagination,
+} from "@/components/admin/AdminTableControls";
+import {
+  AdminModalActions,
+  AdminModalBody,
+  AdminSideModal,
+} from "@/components/admin/AdminSideModal";
+import {
+  deleteMentor,
+  toggleMentorApprove,
+  updateMentor,
+} from "@/app/admin/actions";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminMentorsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
+  const sp = await searchParams;
+  const { q, page, pageSize, sort, skip } = parseListParams(sp);
+  const status = sp.status || "all";
+  const edit = sp.edit;
+
+  const where: Prisma.MentorProfileWhereInput = {
+    AND: [
+      status === "approved"
+        ? { isApproved: true }
+        : status === "pending"
+          ? { isApproved: false }
+          : status === "featured"
+            ? { isFeatured: true }
+            : {},
+      q
+        ? {
+            OR: [
+              { designation: { contains: q, mode: "insensitive" } },
+              { bio: { contains: q, mode: "insensitive" } },
+              { user: { firstName: { contains: q, mode: "insensitive" } } },
+              { user: { lastName: { contains: q, mode: "insensitive" } } },
+              { user: { email: { contains: q, mode: "insensitive" } } },
+            ],
+          }
+        : {},
+    ],
+  };
+
+  const orderBy: Prisma.MentorProfileOrderByWithRelationInput =
+    sort === "oldest"
+      ? { createdAt: "asc" }
+      : sort === "name"
+        ? { user: { firstName: "asc" } }
+        : { createdAt: "desc" };
+
+  const [total, mentors, editing] = await Promise.all([
+    prisma.mentorProfile.count({ where }),
+    prisma.mentorProfile.findMany({
+      where,
+      include: { user: true, skills: true },
+      orderBy,
+      skip,
+      take: pageSize,
+    }),
+    edit
+      ? prisma.mentorProfile.findUnique({
+          where: { id: edit },
+          include: { user: true },
+        })
+      : Promise.resolve(null),
+  ]);
+
+  const queryState = {
+    q: q || undefined,
+    status: status !== "all" ? status : undefined,
+    sort: sort !== "newest" ? sort : undefined,
+    pageSize: String(pageSize),
+  };
+
+  return (
+    <div className="space-y-6">
+      <AdminSectionHeader
+        title="Mentors"
+        description={`${total} mentor profile${total === 1 ? "" : "s"}`}
+        action={
+          <AdminButton href="/admin/users?create=1" icon={Plus} variant="secondary">
+            Add via Users
+          </AdminButton>
+        }
+      />
+
+      <AdminSideModal
+        open={Boolean(editing)}
+        title={
+          editing
+            ? `Edit ${editing.user.firstName} ${editing.user.lastName}`
+            : "Edit mentor"
+        }
+        description="Update profile, rates, and visibility."
+        closeHref="/admin/mentors"
+        wide
+      >
+        {editing && (
+          <form action={updateMentor} className="flex h-full min-h-0 flex-col">
+            <input type="hidden" name="id" value={editing.id} />
+            <AdminModalBody>
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                <Field label="Designation">
+                  <input
+                    name="designation"
+                    defaultValue={editing.designation || ""}
+                    className="input-field"
+                  />
+                </Field>
+                <Field label="Hourly rate">
+                  <input
+                    name="hourlyRate"
+                    type="number"
+                    step="0.01"
+                    defaultValue={Number(editing.hourlyRate)}
+                    className="input-field"
+                  />
+                </Field>
+                <Field label="Years experience">
+                  <input
+                    name="yearsExperience"
+                    type="number"
+                    defaultValue={editing.yearsExperience}
+                    className="input-field"
+                  />
+                </Field>
+                <Field label="Availability">
+                  <input
+                    name="availability"
+                    defaultValue={editing.availability || ""}
+                    className="input-field"
+                  />
+                </Field>
+                <Field label="Company worked">
+                  <input
+                    name="companyWorked"
+                    defaultValue={editing.companyWorked || ""}
+                    className="input-field"
+                  />
+                </Field>
+                <Field label="Town / City">
+                  <input
+                    name="townCity"
+                    defaultValue={editing.user.townCity || ""}
+                    className="input-field"
+                  />
+                </Field>
+                <Field label="Country">
+                  <input
+                    name="country"
+                    defaultValue={editing.user.country || ""}
+                    className="input-field"
+                  />
+                </Field>
+                <Field label="Approved">
+                  <select
+                    name="isApproved"
+                    defaultValue={String(editing.isApproved)}
+                    className="input-field"
+                  >
+                    <option value="true">Yes</option>
+                    <option value="false">No</option>
+                  </select>
+                </Field>
+                <Field label="Featured">
+                  <select
+                    name="isFeatured"
+                    defaultValue={String(editing.isFeatured)}
+                    className="input-field"
+                  >
+                    <option value="true">Yes</option>
+                    <option value="false">No</option>
+                  </select>
+                </Field>
+                <Field label="Bio" className="sm:col-span-2">
+                  <textarea
+                    name="bio"
+                    rows={4}
+                    defaultValue={editing.bio || ""}
+                    className="input-field"
+                  />
+                </Field>
+              </div>
+            </AdminModalBody>
+            <AdminModalActions>
+              <AdminButton href="/admin/mentors" variant="secondary">
+                Cancel
+              </AdminButton>
+              <AdminButton type="submit">Save mentor</AdminButton>
+            </AdminModalActions>
+          </form>
+        )}
+      </AdminSideModal>
+
+      <AdminCard>
+        <AdminFilters
+          action="/admin/mentors"
+          q={q}
+          pageSize={pageSize}
+          sort={sort}
+          sortOptions={[
+            { value: "newest", label: "Newest first" },
+            { value: "oldest", label: "Oldest first" },
+            { value: "name", label: "Name A–Z" },
+          ]}
+          filters={[
+            {
+              name: "status",
+              label: "Status",
+              value: status,
+              options: [
+                { value: "all", label: "All" },
+                { value: "approved", label: "Approved" },
+                { value: "pending", label: "Pending" },
+                { value: "featured", label: "Featured" },
+              ],
+            },
+          ]}
+        />
+
+        {mentors.length === 0 ? (
+          <AdminEmpty label="No mentors match your filters." />
+        ) : (
+          <div className="divide-y divide-line">
+            {mentors.map((mentor) => (
+              <article key={mentor.id} className="p-5">
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                  <div className="flex gap-3">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#eef1f5] text-sm font-semibold text-navy">
+                      {initials(mentor.user.firstName, mentor.user.lastName)}
+                    </span>
+                    <div>
+                      <h2 className="text-lg font-semibold text-navy">
+                        {mentor.user.firstName} {mentor.user.lastName}
+                        <span className="ml-2 text-sm font-normal text-muted">
+                          · {mentor.designation || "Mentor"}
+                        </span>
+                      </h2>
+                      <p className="mt-1 text-sm text-ink-soft">
+                        {formatMoney(Number(mentor.hourlyRate), mentor.rateCurrency)}
+                        /hr · {mentor.yearsExperience} yrs ·{" "}
+                        {mentor.skills.map((s) => s.name).slice(0, 4).join(", ") ||
+                          "No skills"}
+                      </p>
+                      <p className="mt-2 line-clamp-2 text-sm text-muted">{mentor.bio}</p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <span
+                          className={
+                            mentor.isApproved
+                              ? "admin-badge admin-badge-success"
+                              : "admin-badge admin-badge-warn"
+                          }
+                        >
+                          {mentor.isApproved ? "Approved" : "Pending"}
+                        </span>
+                        {mentor.isFeatured && (
+                          <span className="admin-badge admin-badge-mentor">Featured</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <AdminIconAction
+                      href={`/admin/mentors?edit=${mentor.id}`}
+                      icon={Pencil}
+                      label="Edit"
+                    />
+                    <form action={toggleMentorApprove}>
+                      <input type="hidden" name="id" value={mentor.id} />
+                      <input
+                        type="hidden"
+                        name="approved"
+                        value={String(mentor.isApproved)}
+                      />
+                      <AdminIconAction
+                        type="submit"
+                        icon={mentor.isApproved ? EyeOff : CheckCircle2}
+                        label={mentor.isApproved ? "Unpublish" : "Approve"}
+                      />
+                    </form>
+                    <form action={deleteMentor}>
+                      <input type="hidden" name="id" value={mentor.id} />
+                      <AdminIconAction
+                        type="submit"
+                        icon={Trash2}
+                        label="Delete"
+                        variant="danger"
+                      />
+                    </form>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+
+        <AdminPagination
+          basePath="/admin/mentors"
+          total={total}
+          page={page}
+          pageSize={pageSize}
+          params={queryState}
+        />
+      </AdminCard>
+    </div>
+  );
+}
