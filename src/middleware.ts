@@ -4,14 +4,27 @@ import { getToken } from "next-auth/jwt";
 
 const protectedPrefixes = ["/admin", "/mentor/home", "/mentee/home", "/dashboard"];
 
+function sessionCookieName(req: NextRequest) {
+  // Auth.js v5 cookie names (Secure prefix on HTTPS)
+  const proto = req.headers.get("x-forwarded-proto") || req.nextUrl.protocol;
+  const secure = proto === "https" || proto === "https:";
+  return secure ? "__Secure-authjs.session-token" : "authjs.session-token";
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const needsAuth = protectedPrefixes.some((p) => pathname.startsWith(p));
   if (!needsAuth) return NextResponse.next();
 
+  const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
   const token = await getToken({
     req,
-    secret: process.env.NEXTAUTH_SECRET,
+    secret,
+    cookieName: sessionCookieName(req),
+    secureCookie:
+      (req.headers.get("x-forwarded-proto") || req.nextUrl.protocol).startsWith(
+        "https",
+      ),
   });
 
   if (!token) {
