@@ -598,6 +598,165 @@ With these sample company specific interview questions, you will see what being 
     },
   });
 
+  const companyDefs = [
+    {
+      name: "JP Morgan",
+      slug: "jp-morgan",
+      industry: "Finance, Accounting & Banking",
+      website: "https://www.jpmorgan.com",
+    },
+    {
+      name: "CGI",
+      slug: "cgi",
+      industry: "IT & Telecommunications",
+      website: "https://www.cgi.com",
+    },
+    {
+      name: "JAC Computer Service",
+      slug: "jac-computer-service",
+      industry: "IT & Telecommunications",
+    },
+    {
+      name: "Barclays",
+      slug: "barclays",
+      industry: "Finance, Accounting & Banking",
+      website: "https://www.barclays.co.uk",
+    },
+    {
+      name: "NHS Digital",
+      slug: "nhs-digital",
+      industry: "Healthcare & Medical",
+    },
+    {
+      name: "BBC",
+      slug: "bbc",
+      industry: "Media",
+      website: "https://www.bbc.co.uk",
+    },
+    {
+      name: "Deloitte",
+      slug: "deloitte",
+      industry: "Consulting & Corporate Strategy",
+      website: "https://www.deloitte.com",
+    },
+    {
+      name: "Amazon",
+      slug: "amazon",
+      industry: "IT & Telecommunications",
+      website: "https://www.amazon.com",
+    },
+    {
+      name: "Tesco",
+      slug: "tesco",
+      industry: "Retail & Consumer Products",
+    },
+    {
+      name: "BAE Systems",
+      slug: "bae-systems",
+      industry: "Defence, Military & Armed Forces",
+    },
+  ];
+
+  const companies = [];
+  for (const def of companyDefs) {
+    const industry = await prisma.industry.findUnique({
+      where: { name: def.industry },
+    });
+    const company = await prisma.company.upsert({
+      where: { slug: def.slug },
+      update: {
+        name: def.name,
+        website: def.website,
+        industryId: industry?.id,
+      },
+      create: {
+        name: def.name,
+        slug: def.slug,
+        website: def.website,
+        industryId: industry?.id,
+      },
+    });
+    companies.push(company);
+  }
+
+  const bySlug = Object.fromEntries(companies.map((c) => [c.slug, c]));
+
+  const interviewSeeds = [
+    {
+      companySlug: "cgi",
+      title: "QA process walkthrough",
+      prompt:
+        "Walk us through how you would test a registration user story from requirements to sign-off.",
+      sampleAnswer:
+        "Clarify acceptance criteria, map happy path and negative cases, draft test data, automate smoke where stable, and report with reproducible steps.",
+      interviewDate: new Date("2022-06-07"),
+      uploadedAt: new Date("2022-07-26"),
+      extraDetailsLocked: true,
+    },
+    {
+      companySlug: "jp-morgan",
+      title: "Risk of flaky automation",
+      prompt:
+        "How do you diagnose and reduce flaky UI automation in a regulated environment?",
+      sampleAnswer:
+        "Isolate environment vs assertion issues, add waits on conditions not sleeps, quarantine flakes with owners, and gate merges on stable smoke only.",
+      interviewDate: new Date("2023-03-12"),
+      uploadedAt: new Date("2023-03-20"),
+      extraDetailsLocked: false,
+    },
+    {
+      companySlug: "amazon",
+      title: "API contract testing",
+      prompt: "When would you choose contract tests over end-to-end UI tests?",
+      sampleAnswer:
+        "Prefer contracts for service boundaries and fast feedback; keep a thin E2E set for critical journeys that span UI and payments.",
+      interviewDate: new Date("2023-09-01"),
+      uploadedAt: new Date("2023-09-10"),
+      extraDetailsLocked: true,
+    },
+    {
+      companySlug: "barclays",
+      title: "Accessibility checks",
+      prompt: "How do you include accessibility in a sprint without blocking delivery?",
+      sampleAnswer:
+        "Bake axe/lint into CI for regressions, manual keyboard/screen-reader checks on new flows, and track WCAG issues as product debt with priority.",
+      interviewDate: new Date("2022-11-15"),
+      uploadedAt: new Date("2022-11-22"),
+      extraDetailsLocked: true,
+    },
+    {
+      companySlug: "deloitte",
+      title: "Stakeholder demos",
+      prompt: "How do you prepare a live project demo for a non-technical stakeholder?",
+      sampleAnswer:
+        "Script the narrative around outcomes, freeze a known-good build, rehearse failure recovery, and keep a fallback recording.",
+      interviewDate: new Date("2024-01-08"),
+      uploadedAt: new Date("2024-01-14"),
+      extraDetailsLocked: false,
+    },
+  ];
+
+  for (const item of interviewSeeds) {
+    const company = bySlug[item.companySlug];
+    if (!company) continue;
+    const existing = await prisma.interviewQuestion.findFirst({
+      where: { companyId: company.id, title: item.title },
+    });
+    if (!existing) {
+      await prisma.interviewQuestion.create({
+        data: {
+          companyId: company.id,
+          title: item.title,
+          prompt: item.prompt,
+          sampleAnswer: item.sampleAnswer,
+          interviewDate: item.interviewDate,
+          uploadedAt: item.uploadedAt,
+          extraDetailsLocked: item.extraDetailsLocked,
+        },
+      });
+    }
+  }
+
   console.log("Seed complete.");
   console.log("Admin: admin@mentorbees.com / Password123!");
   console.log("Mentee: mentee@mentorbees.com / Password123!");

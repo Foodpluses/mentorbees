@@ -7,5 +7,5 @@ export default async function DashboardRedirectPage() {
 
   if (session.user.role === "ADMIN") redirect("/admin");
   if (session.user.role === "MENTOR") redirect("/mentor/home");
-  redirect("/mentee/home");
+  redirect("/mentee");
 }

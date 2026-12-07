@@ -109,10 +109,40 @@ model Technology {
 }
 
 model Industry {
-  id      String @id @default(cuid())
-  name    String @unique
-  mentors MentorProfile[]
-  jobs    JobPost[]
+  id        String    @id @default(cuid())
+  name      String    @unique
+  mentors   MentorProfile[]
+  jobs      JobPost[]
+  companies Company[]
+}
+
+model Company {
+  id         String   @id @default(cuid())
+  name       String   @unique
+  slug       String   @unique
+  website    String?
+  notes      String?  @db.Text
+  industryId String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  industry           Industry?           @relation(fields: [industryId], references: [id])
+  interviewQuestions InterviewQuestion[]
+}
+
+model InterviewQuestion {
+  id                 String    @id @default(cuid())
+  companyId          String
+  title              String
+  prompt             String    @db.Text
+  sampleAnswer       String?   @db.Text
+  interviewDate      DateTime?
+  uploadedAt         DateTime  @default(now())
+  extraDetailsLocked Boolean   @default(true)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
 }
 
 model Certification {
