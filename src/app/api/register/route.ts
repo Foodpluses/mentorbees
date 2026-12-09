@@ -17,7 +17,12 @@ const schema = z.object({
   townCity: z.string().optional(),
   postalCode: z.string().optional(),
   country: z.string().min(1),
-  currency: z.enum(["GBP", "USD", "EUR"]).default("GBP"),
+  currency: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{3}$/)
+    .default("GBP"),
   skillIds: z.array(z.string()).min(1),
   technologyIds: z.array(z.string()).min(1),
   industryIds: z.array(z.string()).optional(),
@@ -193,6 +198,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, id: user.id });
   } catch (error) {
     console.error(error);
+    if (error instanceof z.ZodError) {
+      const first = error.issues[0];
+      const field = first?.path?.join(".") || "details";
+      return NextResponse.json(
+        { error: `Please check ${field}: ${first?.message || "invalid value"}.` },
+        { status: 400 },
+      );
+    }
     return NextResponse.json(
       { error: "Unable to create account. Check your details and try again." },
       { status: 400 },
