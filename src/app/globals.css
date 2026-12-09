@@ -422,12 +422,13 @@ a:not([class*="text-"]):not([class*="btn-"]) {
   transform: scale(0.985);
 }
 
-.input-field {
+.input-field,
+.admin-input {
   width: 100%;
   border-radius: 0.7rem;
   border: 1px solid var(--line-strong);
-  background: #ffffff;
-  padding: 0.62rem 0.85rem;
+  background: #faf9f7;
+  padding: 0.6rem 0.85rem;
   color: var(--ink);
   font-size: 0.85rem;
   line-height: 1.4;
@@ -435,18 +436,23 @@ a:not([class*="text-"]):not([class*="btn-"]) {
   transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 
-.input-field::placeholder {
+.input-field::placeholder,
+.admin-input::placeholder {
   color: #989da8;
   font-size: 0.84rem;
   font-weight: 400;
   opacity: 1;
 }
 
-.input-field:hover:not(:focus) {
-  border-color: rgba(17, 22, 34, 0.22);
+.input-field:hover:not(:focus),
+.admin-input:hover:not(:focus) {
+  border-color: rgba(17, 22, 34, 0.24);
+  background: #ffffff;
 }
 
-.input-field:focus {
+.input-field:focus,
+.admin-input:focus {
+  background: #ffffff;
   border-color: rgba(20, 28, 44, 0.45);
   box-shadow: 0 0 0 3px rgba(20, 28, 44, 0.08);
 }

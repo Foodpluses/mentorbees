@@ -58,7 +58,6 @@ export async function sendChatMessage(params: {
   const body = params.body.trim();
   if (!body) throw new Error("Write a message first.");
   if (body.length > 4000) throw new Error("Message is too long.");
-  assertNoContactSharing(body);
 
   const conversation = await prisma.conversation.findUnique({
     where: { id: params.conversationId },
@@ -70,6 +69,23 @@ export async function sendChatMessage(params: {
   ) {
     throw new Error("You’re not part of this conversation.");
   }
+
+  // Fetch recent messages from this sender in the last 30 minutes to catch
+  // split phone numbers or emails dripped across multiple messages.
+  const thirtyMinsAgo = new Date(Date.now() - 30 * 60 * 1000);
+  const recent = await prisma.chatMessage.findMany({
+    where: {
+      conversationId: conversation.id,
+      senderId: params.senderId,
+      createdAt: { gte: thirtyMinsAgo },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 5,
+    select: { body: true },
+  });
+  const recentBodies = recent.reverse().map((r) => r.body);
+
+  assertNoContactSharing(body, recentBodies);
 
   const [message] = await prisma.$transaction([
     prisma.chatMessage.create({

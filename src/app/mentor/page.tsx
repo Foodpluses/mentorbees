@@ -66,7 +66,12 @@ export default async function MentorDashboardPage() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Mentor Workspace"
-        title={`Welcome back, ${session.user.firstName}`}
+        title={
+          profile?.createdAt &&
+          Date.now() - profile.createdAt.getTime() < 15 * 60 * 1000
+            ? `Welcome to Mentorbees, ${session.user.firstName}`
+            : `Welcome back, ${session.user.firstName}`
+        }
         subline="Sessions, mentees, weekly availability, and payouts — organised in one compact desk."
         actions={
           <>

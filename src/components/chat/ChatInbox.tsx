@@ -12,14 +12,11 @@ import {
   Send,
   ShieldCheck,
 } from "lucide-react";
-import {
-  sendConversationMessage,
-  sendPortalSupportMessage,
-} from "@/app/interactions/actions";
+import { sendPortalSupportMessage } from "@/app/interactions/actions";
 import { useToast } from "@/components/ui/toast";
 import {
   contactPolicyCopy,
-  scanForContactSharing,
+  scanWithRecentContext,
 } from "@/lib/safety/contact-filter";
 import { cn, initials } from "@/lib/utils";
 
@@ -67,6 +64,7 @@ export function ChatInbox({
   const toast = useToast();
   const [view, setView] = useState<"chat" | "support">(initialView);
   const [query, setQuery] = useState("");
+  const [liveMessages, setLiveMessages] = useState<ChatBubble[]>(messages);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -80,17 +78,62 @@ export function ChatInbox({
   const listEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    setLiveMessages(messages);
+  }, [messages, activeId]);
+
+  useEffect(() => {
     if (activeId && initialView === "chat") {
       setView("chat");
     }
   }, [activeId, initialView]);
+
+  // Live poll active conversation every 3s so neither side ever needs to refresh
+  useEffect(() => {
+    if (!activeId || view !== "chat") return;
+    let cancelled = false;
+
+    const poll = async () => {
+      if (document.visibilityState === "hidden") return;
+      try {
+        const res = await fetch(
+          `/api/chat/messages?conversationId=${encodeURIComponent(activeId)}`,
+          { cache: "no-store" },
+        );
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          ok?: boolean;
+          messages?: ChatBubble[];
+        };
+        if (data.ok && Array.isArray(data.messages) && !cancelled) {
+          setLiveMessages((prev) => {
+            if (
+              prev.length === data.messages!.length &&
+              prev[prev.length - 1]?.id ===
+                data.messages![data.messages!.length - 1]?.id
+            ) {
+              return prev;
+            }
+            return data.messages!;
+          });
+        }
+      } catch {
+        // ignore transient network glitches during polling
+      }
+    };
+
+    const timer = window.setInterval(poll, 3000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [activeId, view]);
 
   // Auto-scroll to newest message when thread or message count changes
   useEffect(() => {
     if (view === "chat") {
       listEndRef.current?.scrollIntoView({ behavior: "auto" });
     }
-  }, [activeId, messages.length, view]);
+  }, [activeId, liveMessages.length, view]);
 
   const active = useMemo(
     () => threads.find((t) => t.id === activeId) || null,
@@ -107,7 +150,19 @@ export function ChatInbox({
     );
   }, [threads, query]);
 
-  const liveScan = useMemo(() => scanForContactSharing(draft), [draft]);
+  const recentMyBodies = useMemo(
+    () =>
+      liveMessages
+        .filter((m) => m.mine)
+        .slice(-5)
+        .map((m) => m.body),
+    [liveMessages],
+  );
+
+  const liveScan = useMemo(
+    () => scanWithRecentContext(draft, recentMyBodies),
+    [draft, recentMyBodies],
+  );
 
   async function handleSendChat(e?: React.FormEvent) {
     e?.preventDefault();
@@ -116,7 +171,7 @@ export function ChatInbox({
     if (!trimmed) return;
 
     // Friendly inline block before hitting the server
-    const scan = scanForContactSharing(trimmed);
+    const scan = scanWithRecentContext(trimmed, recentMyBodies);
     if (!scan.ok) {
       setSendError(
         `For safety, Mentorbees keeps mentoring inside the platform. Remove ${scan.reasons.join(", ")} before sending.`,
@@ -126,22 +181,36 @@ export function ChatInbox({
 
     setPending(true);
     setSendError(null);
-    const formData = new FormData();
-    formData.set("conversationId", active.id);
-    formData.set("portal", portal);
-    formData.set("body", trimmed);
 
     try {
-      const res = await sendConversationMessage(formData);
-      if (!res.ok) {
-        setSendError(res.error);
-        toast.error("Message blocked for safety");
+      const res = await fetch("/api/chat/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          conversationId: active.id,
+          body: trimmed,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        message?: ChatBubble;
+      };
+      if (!res.ok || !data.ok || !data.message) {
+        setSendError(
+          data.error || "Could not send message. Please try again.",
+        );
+        toast.error("Message blocked");
       } else {
         setDraft("");
-        router.refresh();
+        setLiveMessages((prev) =>
+          prev.some((m) => m.id === data.message!.id)
+            ? prev
+            : [...prev, data.message!],
+        );
       }
     } catch {
-      setSendError("Could not send message. Please try again.");
+      setSendError("Network error while sending. Please try again.");
     } finally {
       setPending(false);
     }
@@ -433,7 +502,7 @@ export function ChatInbox({
               </div>
 
               <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-[#faf9f7] px-5 py-4">
-                {messages.length === 0 ? (
+                {liveMessages.length === 0 ? (
                   <div className="flex h-full flex-col items-center justify-center text-center">
                     <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-navy/8 text-navy">
                       <MessageSquare size={19} />
@@ -447,7 +516,7 @@ export function ChatInbox({
                     </p>
                   </div>
                 ) : (
-                  messages.map((message) => (
+                  liveMessages.map((message) => (
                     <div
                       key={message.id}
                       className={cn(

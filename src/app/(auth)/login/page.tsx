@@ -65,7 +65,9 @@ function LoginForm() {
       return;
     }
 
-    toast.success("Welcome back");
+    const isFirstSignIn =
+      params.get("registered") === "1" || params.get("invited") === "1";
+    toast.success(isFirstSignIn ? "Welcome to Mentorbees" : "Welcome back");
     const next = params.get("next");
     if (next) {
       router.push(next);

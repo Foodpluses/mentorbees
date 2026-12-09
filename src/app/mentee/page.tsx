@@ -74,8 +74,18 @@ export default async function MenteeDashboardPage() {
   const session = await auth();
   if (!session?.user) return null;
 
-  const [subscription, openPosts, companyCount, upcomingMeetings, activePlans] =
-    await Promise.all([
+  const [
+    userRecord,
+    subscription,
+    openPosts,
+    companyCount,
+    upcomingMeetings,
+    activePlans,
+  ] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: session.user.id },
+        select: { createdAt: true },
+      }),
       prisma.subscription.findFirst({
         where: { userId: session.user.id },
         include: { plan: true },
@@ -147,7 +157,12 @@ export default async function MenteeDashboardPage() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Mentee Workspace"
-        title={`Welcome back, ${session.user.firstName}`}
+        title={
+          userRecord?.createdAt &&
+          Date.now() - userRecord.createdAt.getTime() < 15 * 60 * 1000
+            ? `Welcome to Mentorbees, ${session.user.firstName}`
+            : `Welcome back, ${session.user.firstName}`
+        }
         subline="Your desk for live sessions, project demos, and company interview intelligence."
         actions={
           <>
