@@ -12,13 +12,13 @@ export function AdminSectionHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mb-in flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="font-display text-[1.5rem] leading-tight text-navy sm:text-[1.75rem]">
+        <h1 className="font-display text-[1.7rem] leading-[1.08] tracking-[-0.03em] text-navy sm:text-[1.95rem]">
           {title}
         </h1>
         {description && (
-          <p className="mt-1 text-[12px] text-ink-soft sm:text-[13px]">{description}</p>
+          <p className="mt-1 text-[13px] text-ink-soft">{description}</p>
         )}
       </div>
       {action ? <div className="w-full shrink-0 sm:w-auto">{action}</div> : null}
@@ -36,13 +36,15 @@ export function AdminCard({
   title?: string;
 }) {
   return (
-    <div className={cn("admin-panel overflow-hidden rounded-xl", className)}>
+    <div className={cn("mb-tray", className)}>
       {title && (
-        <div className="border-b border-line px-4 py-3">
-          <h2 className="text-[13px] font-semibold text-navy">{title}</h2>
+        <div className="px-3.5 pt-2 pb-2">
+          <h2 className="text-[12.5px] font-semibold tracking-[-0.01em] text-navy">
+            {title}
+          </h2>
         </div>
       )}
-      {children}
+      <div className="mb-card overflow-hidden">{children}</div>
     </div>
   );
 }
@@ -81,25 +83,29 @@ export function AdminButton({
 }) {
   const styles = {
     primary:
-      "border-[#162033] bg-[#162033] text-[#ffffff] hover:bg-[#0c1422] shadow-[0_6px_16px_rgba(12,20,34,0.12)] [&_svg]:text-[#ffffff]",
+      "border-[#141c2c] bg-[#141c2c] text-[#ffffff] hover:bg-[#0b111d] shadow-[0_1px_2px_rgba(12,18,30,0.18),0_6px_14px_-8px_rgba(12,18,30,0.35)] [&_svg]:text-[#ffffff]",
     secondary:
-      "bg-white text-[#162033] border-line hover:border-navy/25 hover:bg-[#f4f6f8] [&_svg]:text-[#162033]",
+      "bg-white text-[#141c2c] border-[#dedad2] hover:border-navy/25 hover:bg-[#f6f4f0] [&_svg]:text-[#141c2c]",
     ghost:
-      "bg-transparent text-ink-soft border-transparent hover:bg-[#f4f6f8] hover:text-navy [&_svg]:text-current",
+      "bg-transparent text-ink-soft border-transparent hover:bg-[#f2f0ec] hover:text-navy [&_svg]:text-current",
     danger:
-      "bg-white text-[#9b3b3b] border-danger/20 hover:bg-danger/5 [&_svg]:text-[#9b3b3b]",
+      "bg-white text-[#a63434] border-danger/20 hover:bg-danger/5 [&_svg]:text-[#a63434]",
   }[variant];
 
   const classes = cn(
-    "inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border px-3 text-[13px] font-semibold transition sm:w-auto",
+    "inline-flex h-8.5 w-full items-center justify-center gap-1.5 rounded-full border px-3.5 text-[12.5px] font-semibold transition active:scale-[0.985] sm:w-auto",
     styles,
     className,
   );
 
   if (href) {
     return (
-      <Link href={href} className={classes} style={variant === "primary" ? { color: "#ffffff" } : undefined}>
-        {Icon && <Icon size={14} color={variant === "primary" ? "#ffffff" : undefined} />}
+      <Link
+        href={href}
+        className={classes}
+        style={variant === "primary" ? { color: "#ffffff" } : undefined}
+      >
+        {Icon && <Icon size={13.5} color={variant === "primary" ? "#ffffff" : undefined} />}
         <span style={variant === "primary" ? { color: "#ffffff" } : undefined}>{children}</span>
       </Link>
     );
@@ -111,7 +117,7 @@ export function AdminButton({
       className={classes}
       style={variant === "primary" ? { color: "#ffffff" } : undefined}
     >
-      {Icon && <Icon size={14} color={variant === "primary" ? "#ffffff" : undefined} />}
+      {Icon && <Icon size={13.5} color={variant === "primary" ? "#ffffff" : undefined} />}
       <span style={variant === "primary" ? { color: "#ffffff" } : undefined}>{children}</span>
     </button>
   );
@@ -131,16 +137,16 @@ export function AdminIconAction({
   type?: "button" | "submit";
 }) {
   const classes = cn(
-    "inline-flex h-8 items-center gap-1 rounded-md border px-2 text-[12px] font-medium transition",
+    "inline-flex h-7.5 items-center gap-1 rounded-full border px-2.5 text-[11.5px] font-semibold transition",
     variant === "danger"
-      ? "border-danger/15 text-danger hover:bg-danger/5"
-      : "border-line text-ink-soft hover:border-navy/20 hover:bg-[#f4f6f8] hover:text-navy",
+      ? "border-danger/15 bg-white text-danger hover:bg-danger/5"
+      : "border-[#e4e1db] bg-white text-ink-soft hover:border-navy/25 hover:bg-[#f6f4f0] hover:text-navy",
   );
 
   if (href) {
     return (
       <Link href={href} className={classes}>
-        <Icon size={13} />
+        <Icon size={12.5} />
         {label}
       </Link>
     );
@@ -148,7 +154,7 @@ export function AdminIconAction({
 
   return (
     <button type={type} className={classes}>
-      <Icon size={13} />
+      <Icon size={12.5} />
       {label}
     </button>
   );

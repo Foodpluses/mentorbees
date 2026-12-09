@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { Check, Loader2, X } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 
 export type PricingPlanCard = {
@@ -269,17 +269,35 @@ export function PricingPlans({
               <div className="my-6 h-px shrink-0 bg-line" />
 
               <ul className="space-y-3">
-                {plan.features.map((feature) => (
-                  <li
-                    key={feature}
-                    className="flex gap-2.5 text-[13px] leading-snug text-ink-soft"
-                  >
-                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#eef2f0] text-success">
-                      <Check size={10} strokeWidth={2.5} />
-                    </span>
-                    {feature}
-                  </li>
-                ))}
+                {plan.features.map((feature) => {
+                  const struck = feature.startsWith("~~");
+                  const label = struck
+                    ? feature.replace(/^~~/, "").trim()
+                    : feature;
+                  return (
+                    <li
+                      key={feature}
+                      className={`flex gap-2.5 text-[13px] leading-snug ${
+                        struck ? "text-muted line-through" : "text-ink-soft"
+                      }`}
+                    >
+                      <span
+                        className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
+                          struck
+                            ? "bg-[#f2f0ec] text-muted"
+                            : "bg-[#eef2f0] text-success"
+                        }`}
+                      >
+                        {struck ? (
+                          <X size={10} strokeWidth={2.5} />
+                        ) : (
+                          <Check size={10} strokeWidth={2.5} />
+                        )}
+                      </span>
+                      {label}
+                    </li>
+                  );
+                })}
               </ul>
 
               <div className="mt-auto pt-8">

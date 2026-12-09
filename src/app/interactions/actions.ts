@@ -78,20 +78,66 @@ export async function startConversationWithMentor(formData: FormData) {
   redirect(`/mentee/messages?c=${conversation.id}`);
 }
 
-export async function sendConversationMessage(formData: FormData) {
+export type SendMessageResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+export async function sendConversationMessage(
+  formData: FormData,
+): Promise<SendMessageResult> {
   const session = await requireUser();
   const conversationId = str(formData, "conversationId");
   const body = str(formData, "body");
-  const portal = str(formData, "portal") === "mentor" ? "mentor" : "mentee";
 
-  await sendChatMessage({
-    conversationId,
-    senderId: session.user.id,
-    body,
-  });
+  try {
+    await sendChatMessage({
+      conversationId,
+      senderId: session.user.id,
+      body,
+    });
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : "Could not send message. Please try again.",
+    };
+  }
 
   revalidateChat();
-  redirect(`/${portal}/messages?c=${conversationId}&sent=1`);
+  return { ok: true };
+}
+
+export async function sendPortalSupportMessage(
+  formData: FormData,
+): Promise<SendMessageResult> {
+  const session = await requireUser();
+  const subject = str(formData, "subject");
+  const body = str(formData, "message");
+  if (!body) {
+    return { ok: false, error: "Please write a message first." };
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { firstName: true, lastName: true, email: true },
+  });
+  if (!user) {
+    return { ok: false, error: "Account not found." };
+  }
+
+  await prisma.contactMessage.create({
+    data: {
+      userId: session.user.id,
+      name: `${user.firstName} ${user.lastName}`.trim() || "Member",
+      email: user.email,
+      message: subject ? `[${subject}] ${body}` : body,
+    },
+  });
+
+  revalidateChat(["/admin/messages"]);
+  return { ok: true };
 }
 
 export async function requestMentorBooking(formData: FormData) {

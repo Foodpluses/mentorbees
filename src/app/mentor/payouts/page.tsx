@@ -1,6 +1,13 @@
-import { GrowthScene } from "@/components/illustrations/LearningScenes";
+import { CheckCircle2, Clock3, Wallet } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import {
+  EmptyPanel,
+  MetricTile,
+  PageHeader,
+  Panel,
+  StatusPill,
+} from "@/components/ui/Surface";
 
 export const dynamic = "force-dynamic";
 
@@ -22,71 +29,82 @@ export default async function MentorPayoutsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
-        <div>
-          <h1 className="font-display text-3xl text-navy">Payouts</h1>
-          <p className="mt-1 text-sm text-ink-soft">
-            Earnings overview. Admin records payouts manually this pass (no Stripe Connect).
-          </p>
-        </div>
-        <GrowthScene className="hidden max-h-[140px] lg:block" />
+      <PageHeader
+        eyebrow="Mentor Workspace · Payouts"
+        title="Payouts & Earnings"
+        subline="Track disbursed mentor payouts and pending settlements recorded by operations."
+      />
+
+      <div
+        className="mb-in grid gap-3 sm:grid-cols-3"
+        style={{ ["--mb-delay" as string]: "40ms" }}
+      >
+        <MetricTile
+          label="Paid to date"
+          value={`$${(paid / 100).toFixed(2)}`}
+          icon={CheckCircle2}
+          accent="success"
+        />
+        <MetricTile
+          label="Pending settlement"
+          value={`$${(pending / 100).toFixed(2)}`}
+          icon={Clock3}
+          accent="honey"
+        />
+        <MetricTile
+          label="Total payouts"
+          value={payouts.length}
+          hint="Ledger entries"
+          icon={Wallet}
+        />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-line bg-white p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
-            Paid to date
-          </p>
-          <p className="mt-2 font-display text-3xl text-navy">
-            ${(paid / 100).toFixed(2)}
-          </p>
-        </div>
-        <div className="rounded-xl border border-line bg-white p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
-            Pending
-          </p>
-          <p className="mt-2 font-display text-3xl text-navy">
-            ${(pending / 100).toFixed(2)}
-          </p>
-        </div>
-      </div>
-
-      <div className="overflow-hidden rounded-xl border border-line bg-white">
-        <table className="min-w-full text-left text-[13px]">
-          <thead className="border-b border-line bg-[#fafbfc] text-[11px] uppercase tracking-[0.08em] text-muted">
-            <tr>
-              <th className="px-4 py-3 font-semibold">Period</th>
-              <th className="px-4 py-3 font-semibold">Amount</th>
-              <th className="px-4 py-3 font-semibold">Status</th>
-              <th className="px-4 py-3 font-semibold">Paid at</th>
-            </tr>
-          </thead>
-          <tbody>
-            {payouts.length === 0 ? (
-              <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-ink-soft">
-                  No payouts recorded yet.
-                </td>
-              </tr>
-            ) : (
-              payouts.map((p) => (
-                <tr key={p.id} className="border-b border-line/70">
-                  <td className="px-4 py-3 font-medium text-navy">{p.periodLabel}</td>
-                  <td className="px-4 py-3">
-                    {(p.amountCents / 100).toFixed(2)} {p.currency}
-                  </td>
-                  <td className="px-4 py-3">{p.status}</td>
-                  <td className="px-4 py-3 text-ink-soft">
-                    {p.paidAt
-                      ? p.paidAt.toLocaleDateString("en-GB")
-                      : "—"}
-                  </td>
+      <Panel
+        title="Payout ledger"
+        caption="All recorded payout periods, amounts, and disbursement dates."
+        delay={90}
+      >
+        {payouts.length === 0 ? (
+          <EmptyPanel
+            icon={Wallet}
+            title="No payouts recorded yet"
+            description="Completed mentoring payout cycles will appear in this ledger once processed."
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="admin-table min-w-[540px]">
+              <thead>
+                <tr>
+                  <th>Period</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Paid at</th>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody>
+                {payouts.map((p) => (
+                  <tr key={p.id}>
+                    <td className="font-semibold text-navy">{p.periodLabel}</td>
+                    <td className="font-medium text-navy tabular-nums">
+                      {(p.amountCents / 100).toFixed(2)} {p.currency}
+                    </td>
+                    <td>
+                      <StatusPill
+                        tone={p.status === "PAID" ? "success" : "warn"}
+                      >
+                        {p.status}
+                      </StatusPill>
+                    </td>
+                    <td className="text-ink-soft tabular-nums">
+                      {p.paidAt ? p.paidAt.toLocaleDateString("en-GB") : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
     </div>
   );
 }

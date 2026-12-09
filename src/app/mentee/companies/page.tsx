@@ -1,5 +1,8 @@
+import Link from "next/link";
+import { Building2, HelpCircle, Layers, Users } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { CompaniesBrowser } from "@/components/mentee/CompaniesBrowser";
+import { MetricTile, PageHeader } from "@/components/ui/Surface";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +21,10 @@ export default async function MenteeCompaniesPage({
     prisma.industry.findMany({
       where: { companies: { some: {} } },
       include: {
-        companies: { select: { id: true, name: true, slug: true }, orderBy: { name: "asc" } },
+        companies: {
+          select: { id: true, name: true, slug: true },
+          orderBy: { name: "asc" },
+        },
       },
       orderBy: { name: "asc" },
     }),
@@ -30,12 +36,42 @@ export default async function MenteeCompaniesPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-[12px] text-muted">Dashboard / Companies</p>
-        <h1 className="mt-1 font-display text-3xl text-navy">Companies</h1>
-        <p className="mt-1 text-sm text-ink-soft">
-          Explore employers alphabetically, by industry, or through shared interview questions.
-        </p>
+      <PageHeader
+        eyebrow="Mentee Workspace · Companies"
+        title="Companies & Interview Bank"
+        subline="Research target employers alphabetically, explore by sector, and review community-shared interview questions."
+        actions={
+          <Link href="/mentee/mentors" className="btn-secondary">
+            <Users size={14} />
+            Browse mentors
+          </Link>
+        }
+      />
+
+      <div
+        className="mb-in grid gap-3 sm:grid-cols-3"
+        style={{ ["--mb-delay" as string]: "40ms" }}
+      >
+        <MetricTile
+          label="Employers indexed"
+          value={companies.length}
+          hint="A–Z directory"
+          icon={Building2}
+        />
+        <MetricTile
+          label="Industries covered"
+          value={industries.length}
+          hint="Active sectors"
+          icon={Layers}
+          accent="honey"
+        />
+        <MetricTile
+          label="Interview questions"
+          value={questions.length}
+          hint="Shared prompts"
+          icon={HelpCircle}
+          accent="success"
+        />
       </div>
 
       <CompaniesBrowser

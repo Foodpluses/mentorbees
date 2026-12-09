@@ -718,8 +718,10 @@ function RegisterInner() {
 
 export default function RegisterPage() {
   return (
-    <Suspense>
-      <RegisterInner />
-    </Suspense>
+    <div data-wide-auth>
+      <Suspense>
+        <RegisterInner />
+      </Suspense>
+    </div>
   );
 }

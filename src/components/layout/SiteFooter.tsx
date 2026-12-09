@@ -21,7 +21,7 @@ export function SiteFooter() {
     <footer className="border-t border-line bg-navy text-cream safe-pb">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-5 sm:py-12 md:grid-cols-[1.2fr_1fr_1fr] md:gap-10 md:px-8 md:py-14">
         <div>
-          <Logo className="[&_span]:text-cream" />
+          <Logo variant="light" className="[&_span]:text-cream" />
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-cream/70">
             Connecting mentees with mentors who genuinely enjoy helping people
             grow into interview-ready, job-ready professionals.

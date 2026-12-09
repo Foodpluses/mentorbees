@@ -6,15 +6,19 @@ export function Logo({
   className,
   href = "/",
   compact = false,
+  variant = "default",
 }: {
   className?: string;
   href?: string;
   compact?: boolean;
+  variant?: "default" | "light";
 }) {
+  const src = variant === "light" ? "/brand/logo-light.png" : "/brand/logo.png";
+
   return (
     <Link href={href} className={cn("inline-flex max-w-full items-center gap-3", className)}>
       <Image
-        src="/brand/logo.png"
+        src={src}
         alt="Mentorbees"
         width={compact ? 180 : 220}
         height={compact ? 180 : 220}

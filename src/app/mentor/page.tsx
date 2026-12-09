@@ -1,14 +1,24 @@
 import Link from "next/link";
 import {
+  ArrowUpRight,
   CalendarCheck2,
+  CalendarDays,
   Clock3,
+  Award,
   Users,
   Wallet,
 } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { DashboardHeroBand } from "@/components/illustrations/LearningScenes";
 import { formatMoney } from "@/lib/utils";
+import {
+  EmptyPanel,
+  MetricTile,
+  PageHeader,
+  Panel,
+  StatusPill,
+  Tray,
+} from "@/components/ui/Surface";
 
 export const dynamic = "force-dynamic";
 
@@ -53,94 +63,153 @@ export default async function MentorDashboardPage() {
     .reduce((sum, p) => sum + p.amountCents, 0);
 
   return (
-    <div className="space-y-8">
-      <DashboardHeroBand
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Mentor Workspace"
         title={`Welcome back, ${session.user.firstName}`}
-        subtitle="Sessions, mentees, availability, and payouts — all in one ops desk."
-        scene="hive"
-      >
-        <Link
-          href="/mentor/bookings"
-          className="inline-flex h-10 items-center rounded-md bg-honey px-4 text-[13px] font-semibold text-navy"
-        >
-          Review bookings
-        </Link>
-        <Link
-          href="/mentor/availability"
-          className="inline-flex h-10 items-center rounded-md border border-white/25 bg-white/10 px-4 text-[13px] font-semibold text-white backdrop-blur"
-        >
-          Set availability
-        </Link>
-      </DashboardHeroBand>
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          {
-            label: "Pending bookings",
-            value: String(pending),
-            href: "/mentor/bookings",
-            icon: CalendarCheck2,
-          },
-          {
-            label: "Active mentees",
-            value: String(menteeIds.length),
-            href: "/mentor/mentees",
-            icon: Users,
-          },
-          {
-            label: "Weekly slots",
-            value: String(profile?.weeklySlots.length || 0),
-            href: "/mentor/availability",
-            icon: Clock3,
-          },
-          {
-            label: "Pending payout",
-            value: `$${(pendingPayoutCents / 100).toFixed(0)}`,
-            href: "/mentor/payouts",
-            icon: Wallet,
-          },
-        ].map((stat) => {
-          const Icon = stat.icon;
-          return (
-            <Link
-              key={stat.label}
-              href={stat.href}
-              className="group rounded-xl border border-line bg-white p-5 shadow-[0_8px_24px_rgba(12,20,34,0.03)] transition hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(12,20,34,0.07)]"
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
-                  {stat.label}
-                </p>
-                <Icon size={16} className="text-honey-deep" />
-              </div>
-              <p className="mt-3 font-display text-3xl text-navy">{stat.value}</p>
+        subline="Sessions, mentees, weekly availability, and payouts — organised in one compact desk."
+        actions={
+          <>
+            <Link href="/mentor/availability" className="btn-secondary">
+              Set availability
             </Link>
-          );
-        })}
+            <Link
+              href="/mentor/bookings"
+              className="btn-primary"
+              style={{ color: "#ffffff" }}
+            >
+              Review bookings
+              <ArrowUpRight size={14} />
+            </Link>
+          </>
+        }
+      />
+
+      <Tray
+        delay={40}
+        footer={
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1.5 text-center text-[12px]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="text-muted">Hourly rate</span>
+              <span className="font-semibold text-navy tabular-nums">
+                {profile
+                  ? `${formatMoney(Number(profile.hourlyRate), profile.rateCurrency)}/hr`
+                  : "Not set"}
+              </span>
+            </span>
+            <span className="hidden size-[3px] rounded-full bg-muted/50 sm:inline-block" aria-hidden />
+            <span className="inline-flex items-center gap-1.5">
+              <span className="text-muted">Weekly slots</span>
+              <span className="font-semibold text-navy tabular-nums">
+                {profile?.weeklySlots.length || 0} open
+              </span>
+              <Link
+                href="/mentor/availability"
+                className="font-semibold text-navy/80 hover:text-navy hover:underline"
+              >
+                Edit
+              </Link>
+            </span>
+          </div>
+        }
+      >
+        <div className="mb-hero-card px-6 py-7 sm:px-8">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="max-w-xl">
+              <p className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-semibold tracking-[0.06em] text-white/85">
+                <Award size={11.5} className="text-honey" />
+                MENTOR OPERATIONS DESK
+              </p>
+              <h2 className="mt-3 font-display text-[1.75rem] leading-[1.12] tracking-[-0.025em] text-white sm:text-[2.1rem]">
+                {pending > 0
+                  ? `You have ${pending} booking ${pending === 1 ? "request" : "requests"} awaiting review.`
+                  : "Your calendar is clear and ready for new mentees."}
+              </h2>
+              <p className="mt-2 text-[13.5px] leading-relaxed text-white/70">
+                Keep your availability fresh and respond quickly to booking asks
+                to stay prominent in the mentor directory.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/mentor/bookings" className="btn-honey text-[13px]">
+                Review bookings
+              </Link>
+              <Link
+                href="/mentor/messages"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 text-[13px] font-semibold text-white backdrop-blur-sm transition hover:bg-white/15"
+                style={{ color: "#ffffff" }}
+              >
+                Open inbox
+                <ArrowUpRight size={13.5} />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </Tray>
+
+      <div
+        className="mb-in grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        style={{ ["--mb-delay" as string]: "80ms" }}
+      >
+        <MetricTile
+          label="Pending bookings"
+          value={pending}
+          icon={CalendarCheck2}
+          href="/mentor/bookings"
+          accent={pending > 0 ? "honey" : "default"}
+        />
+        <MetricTile
+          label="Active mentees"
+          value={menteeIds.length}
+          icon={Users}
+          href="/mentor/mentees"
+        />
+        <MetricTile
+          label="Weekly slots"
+          value={profile?.weeklySlots.length || 0}
+          icon={Clock3}
+          href="/mentor/availability"
+        />
+        <MetricTile
+          label="Pending payout"
+          value={`$${(pendingPayoutCents / 100).toFixed(0)}`}
+          icon={Wallet}
+          href="/mentor/payouts"
+          accent="success"
+        />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-        <section className="rounded-xl border border-line bg-white p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-2xl text-navy">Upcoming sessions</h2>
-            <Link href="/mentor/calendar" className="text-[13px] font-semibold text-navy">
-              Calendar
-            </Link>
-          </div>
-          <ul className="mt-5 space-y-3">
-            {upcoming.length === 0 ? (
-              <li className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-sm text-ink-soft">
-                No upcoming sessions yet.
-              </li>
-            ) : (
-              upcoming.map((b) => (
+      <div className="grid gap-4 lg:grid-cols-[1.25fr_0.85fr]">
+        <Panel
+          title="Upcoming sessions"
+          caption="Confirmed and pending calls sorted chronologically."
+          footerLabel="Open full calendar"
+          footerHref="/mentor/calendar"
+          delay={120}
+        >
+          {upcoming.length === 0 ? (
+            <EmptyPanel
+              icon={CalendarDays}
+              title="No upcoming sessions yet"
+              description="Once a mentee books one of your weekly slots, it will appear here."
+              action={
+                <Link href="/mentor/availability" className="btn-secondary text-[12.5px]">
+                  Configure availability
+                </Link>
+              }
+            />
+          ) : (
+            <ul className="divide-y divide-[#ece9e3]">
+              {upcoming.map((b) => (
                 <li
                   key={b.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line/80 bg-[#fafbfc] px-4 py-3"
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition hover:bg-[#faf9f7]"
                 >
-                  <div>
-                    <p className="font-semibold text-navy">{b.title}</p>
-                    <p className="text-[13px] text-ink-soft">
+                  <div className="min-w-0">
+                    <p className="truncate text-[13.5px] font-semibold text-navy">
+                      {b.title}
+                    </p>
+                    <p className="mt-0.5 text-[12px] text-ink-soft tabular-nums">
                       {b.mentee.firstName} {b.mentee.lastName} ·{" "}
                       {b.startsAt.toLocaleString("en-GB", {
                         weekday: "short",
@@ -151,47 +220,71 @@ export default async function MentorDashboardPage() {
                       })}
                     </p>
                   </div>
-                  <span className="rounded-md border border-line bg-white px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+                  <StatusPill tone={b.status === "ACCEPTED" ? "success" : "warn"}>
                     {b.status}
-                  </span>
+                  </StatusPill>
                 </li>
-              ))
-            )}
-          </ul>
-        </section>
+              ))}
+            </ul>
+          )}
+        </Panel>
 
-        <section className="rounded-xl border border-line bg-white p-5 sm:p-6">
-          <h2 className="font-display text-2xl text-navy">Mentor card</h2>
-          <p className="mt-2 text-sm text-ink-soft">
-            {profile?.designation || "Mentor"} ·{" "}
-            {profile
-              ? `${formatMoney(Number(profile.hourlyRate), profile.rateCurrency)}/hr`
-              : "Set your rate"}
-          </p>
-          <p className="mt-4 text-[13px] leading-relaxed text-ink-soft">
-            {profile?.bio || "Add a short bio so mentees know how you coach."}
-          </p>
-          <p className="mt-4 text-[12px] text-muted">
-            {profile?.skills.map((s) => s.name).join(" · ") || "No skills yet"}
-          </p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Link
-              href="/mentor/profile"
-              className="inline-flex h-9 items-center rounded-md bg-navy px-3 text-[12px] font-semibold text-white"
-              style={{ color: "#ffffff" }}
-            >
-              Edit profile
-            </Link>
-            {profile ? (
+        <Panel
+          title="Public mentor card"
+          caption="How mentees see your profile in the directory."
+          footerLabel="Edit mentor profile"
+          footerHref="/mentor/profile"
+          delay={160}
+        >
+          <div className="flex h-full flex-col justify-between p-5">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[13.5px] font-semibold text-navy">
+                  {profile?.designation || "Mentor"}
+                </p>
+                <span className="rounded-full bg-[#fbf5e4] px-2.5 py-0.5 text-[11.5px] font-semibold text-honey-deep tabular-nums">
+                  {profile
+                    ? `${formatMoney(Number(profile.hourlyRate), profile.rateCurrency)}/hr`
+                    : "Rate not set"}
+                </span>
+              </div>
+              <p className="mt-2.5 text-[13px] leading-relaxed text-ink-soft">
+                {profile?.bio ||
+                  "Add a concise bio so mentees immediately understand how you coach."}
+              </p>
+              {profile?.skills.length ? (
+                <div className="mt-3.5 flex flex-wrap gap-1.5">
+                  {profile.skills.slice(0, 6).map((s) => (
+                    <span
+                      key={s.id}
+                      className="rounded-full bg-[#f2f0ec] px-2.5 py-0.5 text-[11px] font-medium text-ink-soft"
+                    >
+                      {s.name}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+            <div className="mt-5 flex flex-wrap gap-2">
               <Link
-                href={`/mentors/${profile.id}`}
-                className="inline-flex h-9 items-center rounded-md border border-line px-3 text-[12px] font-semibold text-navy"
+                href="/mentor/profile"
+                className="btn-primary text-[12.5px]"
+                style={{ color: "#ffffff" }}
               >
-                Public page
+                Edit profile
               </Link>
-            ) : null}
+              {profile ? (
+                <Link
+                  href={`/mentors/${profile.id}`}
+                  className="btn-secondary text-[12.5px]"
+                >
+                  Public page
+                  <ArrowUpRight size={13} />
+                </Link>
+              ) : null}
+            </div>
           </div>
-        </section>
+        </Panel>
       </div>
     </div>
   );

@@ -20,6 +20,7 @@ import {
   AdminModalBody,
   AdminSideModal,
 } from "@/components/admin/AdminSideModal";
+import { InviteUserButton } from "@/components/admin/InviteUserModal";
 import { createUser, deleteUser, updateUser } from "@/app/admin/actions";
 
 export const dynamic = "force-dynamic";
@@ -99,11 +100,7 @@ export default async function AdminUsersPage({
       <AdminSectionHeader
         title="Users"
         description={`${total} account${total === 1 ? "" : "s"}`}
-        action={
-          <AdminButton href="/admin/users?create=1" icon={Plus}>
-            Add user
-          </AdminButton>
-        }
+        action={<InviteUserButton label="Invite user" />}
       />
 
       <AdminSideModal
@@ -222,52 +219,60 @@ export default async function AdminUsersPage({
             },
           ]}
         />
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto overscroll-x-contain">
           {users.length === 0 ? (
             <AdminEmpty label="No users match your filters." />
           ) : (
-            <table className="admin-table min-w-[980px]">
+            <table className="admin-table admin-table-sticky min-w-[820px]">
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Role</th>
+                  <th>User</th>
+                  <th>Role &amp; Plan</th>
                   <th>Location</th>
-                  <th>Plan</th>
-                  <th>Actions</th>
+                  <th>Joined</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {users.map((user) => (
-                  <tr key={user.id}>
+                  <tr key={user.id} className="group">
                     <td>
                       <div className="flex items-center gap-3">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#eef1f5] text-xs font-semibold text-navy">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f2f0ec] text-[11.5px] font-semibold text-navy">
                           {initials(user.firstName, user.lastName)}
                         </span>
-                        <span className="font-medium text-navy">
-                          {user.firstName} {user.lastName}
-                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-navy">
+                            {user.firstName} {user.lastName}
+                          </p>
+                          <p className="truncate text-[12px] text-muted">
+                            {user.email}
+                          </p>
+                        </div>
                       </div>
                     </td>
-                    <td className="text-ink-soft">{user.email}</td>
                     <td>
-                      <span className={roleBadge(user.role)}>{user.role}</span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className={roleBadge(user.role)}>{user.role}</span>
+                        {user.subscriptions[0]?.plan.name ? (
+                          <span className="admin-badge admin-badge-neutral">
+                            {user.subscriptions[0].plan.name}
+                          </span>
+                        ) : null}
+                      </div>
                     </td>
-                    <td className="text-ink-soft">
+                    <td className="text-[13px] text-ink-soft">
                       {[user.townCity, user.country].filter(Boolean).join(", ") || "—"}
                     </td>
-                    <td>
-                      {user.subscriptions[0]?.plan.name ? (
-                        <span className="admin-badge admin-badge-neutral">
-                          {user.subscriptions[0].plan.name}
-                        </span>
-                      ) : (
-                        <span className="text-muted">—</span>
-                      )}
+                    <td className="text-[12.5px] text-muted tabular-nums">
+                      {user.createdAt.toLocaleDateString("en-GB", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
                     </td>
                     <td>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center justify-end gap-1.5">
                         <AdminIconAction
                           href={`/admin/users?edit=${user.id}`}
                           icon={Pencil}

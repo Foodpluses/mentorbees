@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { auth } from "@/lib/auth";
 import { ChatInbox } from "@/components/chat/ChatInbox";
-import { SupportMessageForm } from "@/components/mentee/SupportMessageForm";
 import { ToastFromQuery } from "@/components/ui/ToastFromQuery";
 import { listConversationsForUser } from "@/lib/interactions/chat";
 import { prisma } from "@/lib/prisma";
@@ -11,18 +10,18 @@ export const dynamic = "force-dynamic";
 export default async function MenteeMessagesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ c?: string; sent?: string }>;
+  searchParams: Promise<{ c?: string; sent?: string; tab?: string }>;
 }) {
   const session = await auth();
   if (!session?.user) return null;
   const sp = await searchParams;
 
-  const [conversations, supportMessages] = await Promise.all([
+  const [conversations, supportRows] = await Promise.all([
     listConversationsForUser(session.user.id),
     prisma.contactMessage.findMany({
       where: { userId: session.user.id },
       orderBy: { createdAt: "desc" },
-      take: 8,
+      take: 20,
     }),
   ]);
 
@@ -84,17 +83,27 @@ export default async function MenteeMessagesPage({
     }
   }
 
+  const supportMessages = supportRows.map((m) => ({
+    id: m.id,
+    message: m.message,
+    isRead: m.isRead,
+    createdAt: m.createdAt.toISOString(),
+  }));
+
   return (
-    <div className="mx-auto max-w-5xl space-y-8">
+    <div className="space-y-4">
       <Suspense fallback={null}>
         <ToastFromQuery flags={["sent"]} />
       </Suspense>
-      <div>
-        <h1 className="font-display text-3xl text-navy">Messages</h1>
-        <p className="mt-1 text-sm text-ink-soft">
-          Chat with mentors inside Mentorbees. Contact details stay off-platform
-          by design.
-        </p>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-navy sm:text-[28px]">
+            Messages
+          </h1>
+          <p className="text-[13px] text-ink-soft">
+            Chat with mentors or reach Mentorbees Support — all in one inbox.
+          </p>
+        </div>
       </div>
 
       <ChatInbox
@@ -103,35 +112,9 @@ export default async function MenteeMessagesPage({
         activeId={activeId}
         messages={messages}
         peerName={peerName}
+        supportMessages={supportMessages}
+        initialView={sp.tab === "support" ? "support" : "chat"}
       />
-
-      <section className="space-y-4">
-        <div>
-          <h2 className="text-lg font-semibold text-navy">Support</h2>
-          <p className="text-sm text-ink-soft">
-            Need help from the Mentorbees team? Send a support note here.
-          </p>
-        </div>
-        <SupportMessageForm />
-        {supportMessages.length > 0 ? (
-          <div className="space-y-2">
-            {supportMessages.map((message) => (
-              <article
-                key={message.id}
-                className="rounded-xl border border-line bg-white p-4"
-              >
-                <p className="text-[12px] text-muted">
-                  {message.createdAt.toLocaleString("en-GB")} ·{" "}
-                  {message.isRead ? "Seen by admin" : "Awaiting review"}
-                </p>
-                <p className="mt-2 whitespace-pre-wrap text-sm text-ink-soft">
-                  {message.message}
-                </p>
-              </article>
-            ))}
-          </div>
-        ) : null}
-      </section>
     </div>
   );
 }

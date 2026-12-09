@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   Building2,
   CreditCard,
+  Image as ImageIcon,
   Mail,
   Settings2,
   Tags,
@@ -20,6 +21,12 @@ import { Field } from "@/components/admin/AdminForm";
 export const dynamic = "force-dynamic";
 
 const hubs = [
+  {
+    href: "/admin/settings/landing",
+    title: "Landing hero & slides",
+    description: "Edit homepage hero copy and the 5 rotating education photos.",
+    icon: ImageIcon,
+  },
   {
     href: "/admin/settings/email",
     title: "Email / SMTP",

@@ -105,6 +105,7 @@ export function PortalFooter({ variant = "mentee" }: PortalFooterProps) {
           <div>
             <Logo
               compact
+              variant="light"
               href={variant === "mentor" ? "/mentor" : "/mentee"}
               className="[&_img]:!h-11 [&_span]:text-white"
             />

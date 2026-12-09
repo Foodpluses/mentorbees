@@ -4,15 +4,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import {
-  Bell,
+  BookOpen,
   Briefcase,
   Building2,
+  CalendarDays,
   ChevronDown,
+  CreditCard,
   ExternalLink,
+  FolderKanban,
   Home,
+  Layers,
+  LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquare,
   PlusCircle,
+  Award,
+  UserRound,
   Users,
   X,
 } from "lucide-react";
@@ -20,25 +28,27 @@ import { signOut } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { PortalFooter } from "@/components/layout/PortalFooter";
 import { PortalSwitcher } from "@/components/portal/PortalSwitcher";
+import { TopBarNotifications } from "@/components/portal/TopBarNotifications";
 import { Logo } from "@/components/ui/Logo";
 import { cn, initials } from "@/lib/utils";
 
 const primaryNav = [
   { href: "/mentee", label: "Home", icon: Home, exact: true },
-  { href: "/mentee/mentors", label: "Browse mentors", icon: Users },
-  { href: "/mentee/posts/new", label: "Post a job", icon: PlusCircle },
-  { href: "/mentee/posts", label: "Current posts", icon: Briefcase, exact: true },
+  { href: "/mentee/mentors", label: "Mentors", icon: Users },
+  { href: "/mentee/posts", label: "Posts", icon: Briefcase, exact: true },
+  { href: "/mentee/project", label: "Projects", icon: FolderKanban },
   { href: "/mentee/companies", label: "Companies", icon: Building2 },
 ];
 
 const accountLinks = [
-  { href: "/mentee", label: "Dashboard" },
-  { href: "/mentee/profile", label: "My account" },
-  { href: "/mentee/membership", label: "Membership" },
-  { href: "/mentee/pricing", label: "Upgrade plan" },
-  { href: "/mentee/messages", label: "Messages" },
-  { href: "/mentee/meetings", label: "Meetings" },
-  { href: "/mentee/mentors", label: "Browse mentors" },
+  { href: "/mentee", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/mentee/profile", label: "My account", icon: UserRound },
+  { href: "/mentee/membership", label: "Membership", icon: CreditCard },
+  { href: "/mentee/pricing", label: "Upgrade plan", icon: Award },
+  { href: "/mentee/messages", label: "Messages", icon: MessageSquare },
+  { href: "/mentee/meetings", label: "Meetings", icon: CalendarDays },
+  { href: "/mentee/services", label: "Services", icon: Layers },
+  { href: "/mentee/resources", label: "Resources", icon: BookOpen },
 ];
 
 function isActive(pathname: string, href: string, exact?: boolean) {
@@ -89,23 +99,32 @@ export function MenteeShell({
           <div className="fixed inset-0 z-[100] lg:hidden">
             <button
               type="button"
-              className="absolute inset-0 bg-navy/45"
+              className="absolute inset-0 bg-navy/45 backdrop-blur-[2px]"
               aria-label="Close navigation"
               onClick={() => setDrawerOpen(false)}
             />
-            <aside className="absolute inset-y-0 right-0 flex w-full max-w-sm flex-col bg-white shadow-[var(--shadow)] safe-pb">
-              <div className="flex items-center justify-between border-b border-line px-4 py-3">
-                <Logo compact className="[&_img]:!h-10" href="/mentee" />
+            <aside className="absolute inset-y-0 right-0 flex w-full max-w-sm flex-col bg-[#faf9f7] shadow-[var(--shadow)] safe-pb">
+              <div className="flex items-center justify-between border-b border-[#e8e5df] px-4 py-3">
+                <Logo compact className="[&_img]:!h-9" href="/mentee" />
                 <button
                   type="button"
                   onClick={() => setDrawerOpen(false)}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-line"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#e4e1db] bg-white"
                   aria-label="Close menu"
                 >
-                  <X size={18} />
+                  <X size={16} />
                 </button>
               </div>
-              <nav className="flex-1 overflow-y-auto px-2 py-3">
+              <nav className="flex-1 overflow-y-auto px-3 py-3">
+                <Link
+                  href="/mentee/posts/new"
+                  onClick={() => setDrawerOpen(false)}
+                  className="mb-3 flex items-center justify-center gap-1.5 rounded-full bg-navy px-4 py-2.5 text-[13px] font-semibold text-white"
+                  style={{ color: "#ffffff" }}
+                >
+                  <PlusCircle size={15} />
+                  Post a job
+                </Link>
                 {primaryNav.map((item) => {
                   const active = isActive(pathname, item.href, item.exact);
                   const Icon = item.icon;
@@ -115,41 +134,46 @@ export function MenteeShell({
                       href={item.href}
                       onClick={() => setDrawerOpen(false)}
                       className={cn(
-                        "mb-0.5 flex items-center gap-2.5 rounded-md px-3 py-3 text-[15px] font-medium",
+                        "mb-0.5 flex items-center gap-2.5 rounded-full px-3.5 py-2.5 text-[14px] font-medium transition",
                         active
-                          ? "bg-[#f4f6f8] text-navy"
-                          : "text-ink-soft hover:bg-[#f7f8fa] hover:text-navy",
+                          ? "bg-[#141c2c] text-white"
+                          : "text-ink-soft hover:bg-[#f2f0ec] hover:text-navy",
                       )}
+                      style={active ? { color: "#ffffff" } : undefined}
                     >
-                      <Icon size={16} className="text-muted" />
+                      <Icon size={15} className={active ? "text-white" : "text-muted"} />
                       {item.label}
                     </Link>
                   );
                 })}
-                <div className="my-3 border-t border-line" />
-                {accountLinks.map((link) => (
-                  <Link
-                    key={link.href + link.label}
-                    href={link.href}
-                    onClick={() => setDrawerOpen(false)}
-                    className="mb-0.5 block rounded-md px-3 py-2.5 text-[14px] text-ink-soft hover:bg-[#f7f8fa] hover:text-navy"
-                  >
-                    {link.label}
-                  </Link>
-                ))}
+                <div className="my-3 border-t border-[#e8e5df]" />
+                {accountLinks.map((link) => {
+                  const Icon = link.icon;
+                  return (
+                    <Link
+                      key={link.href + link.label}
+                      href={link.href}
+                      onClick={() => setDrawerOpen(false)}
+                      className="mb-0.5 flex items-center gap-2.5 rounded-full px-3.5 py-2 text-[13.5px] text-ink-soft hover:bg-[#f2f0ec] hover:text-navy"
+                    >
+                      <Icon size={14} className="text-muted" />
+                      {link.label}
+                    </Link>
+                  );
+                })}
                 {canSwitchToMentor ? (
-                  <div className="mt-1" onClick={() => setDrawerOpen(false)}>
+                  <div className="mt-2" onClick={() => setDrawerOpen(false)}>
                     <PortalSwitcher current="mentee" />
                   </div>
                 ) : null}
               </nav>
-              <div className="border-t border-line p-3">
+              <div className="border-t border-[#e8e5df] p-3">
                 <button
                   type="button"
                   onClick={() => signOut({ callbackUrl: "/" })}
-                  className="flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-[13px] text-ink-soft hover:bg-[#f4f6f8]"
+                  className="flex w-full items-center gap-2 rounded-full px-3.5 py-2 text-[13px] text-ink-soft hover:bg-[#f2f0ec]"
                 >
-                  <LogOut size={15} /> Log out
+                  <LogOut size={14} /> Log out
                 </button>
               </div>
             </aside>
@@ -159,33 +183,39 @@ export function MenteeShell({
       : null;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#f7f8fa]">
-      <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur-xl">
+    <div className="flex min-h-dvh flex-col bg-[#faf9f7]">
+      <header className="sticky top-0 z-40 border-b border-[#e8e5df] bg-[#faf9f7]/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-5 md:px-8">
-          <div className="flex min-w-0 items-center gap-3">
-            <Logo compact href="/mentee" className="min-w-0 [&_img]:!h-10 sm:[&_img]:!h-12" />
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Logo compact href="/mentee" className="min-w-0 [&_img]:!h-9 sm:[&_img]:!h-10" />
             {planName ? (
-              <span className="hidden rounded-md border border-line bg-[#fafbfc] px-2 py-1 text-[11px] font-semibold text-ink-soft sm:inline">
+              <span className="hidden items-center gap-1.5 rounded-full border border-[#e4e1db] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-navy sm:inline-flex">
+                <span className="size-1.5 rounded-full bg-honey" />
                 {planName}
               </span>
             ) : null}
           </div>
 
-          <nav className="hidden items-center gap-1 lg:flex">
+          <nav className="hidden items-center gap-0.5 rounded-full border border-[#e8e5df] bg-[#f2f0ec]/90 p-1 lg:flex">
             {primaryNav.map((item) => {
               const active = isActive(pathname, item.href, item.exact);
+              const Icon = item.icon;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "rounded-md px-3 py-2 text-[13px] font-semibold transition",
+                    "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold transition",
                     active
-                      ? "bg-navy text-white"
-                      : "text-ink-soft hover:bg-[#f4f6f8] hover:text-navy",
+                      ? "bg-[#141c2c] text-white shadow-[0_1px_2px_rgba(12,18,30,0.18)]"
+                      : "text-ink-soft hover:text-navy",
                   )}
                   style={active ? { color: "#ffffff" } : undefined}
                 >
+                  <Icon
+                    size={13.5}
+                    className={active ? "text-white" : "text-muted"}
+                  />
                   {item.label}
                 </Link>
               );
@@ -193,29 +223,31 @@ export function MenteeShell({
           </nav>
 
           <div className="flex items-center gap-2">
-            <span
-              className="hidden items-center rounded-full border border-line px-2.5 py-1 text-[11px] font-semibold text-ink-soft sm:inline-flex"
-              title="Display currency"
-            >
-              {currency}
-            </span>
-            <span className="hidden h-9 w-9 items-center justify-center rounded-full border border-line text-muted sm:inline-flex">
-              <Bell size={15} />
-            </span>
+            {pathname !== "/mentee/posts/new" && (
+              <Link
+                href="/mentee/posts/new"
+                className="hidden h-8.5 items-center gap-1.5 rounded-full bg-navy px-3.5 text-[12px] font-semibold text-white shadow-[0_1px_2px_rgba(12,18,30,0.16)] transition hover:bg-navy-deep sm:inline-flex"
+                style={{ color: "#ffffff" }}
+              >
+                <PlusCircle size={13.5} />
+                Post ask
+              </Link>
+            )}
+            <TopBarNotifications portal="mentee" />
 
             <div className="relative hidden sm:block">
               <button
                 type="button"
                 onClick={() => setMenuOpen((v) => !v)}
-                className="flex items-center gap-2 rounded-full border border-line bg-white py-1 pr-2 pl-1"
+                className="flex items-center gap-1.5 rounded-full border border-[#e4e1db] bg-white py-1 pr-2 pl-1 shadow-[0_1px_2px_rgba(12,18,30,0.03)] transition hover:border-navy/25"
               >
                 <span
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-navy text-[11px] font-semibold"
+                  className="flex h-7 w-7 items-center justify-center rounded-full bg-navy text-[10.5px] font-semibold"
                   style={{ color: "#ffffff" }}
                 >
                   {initials(first, last || first)}
                 </span>
-                <ChevronDown size={14} className="text-muted" />
+                <ChevronDown size={13} className="text-muted" />
               </button>
               {menuOpen && (
                 <>
@@ -225,40 +257,50 @@ export function MenteeShell({
                     aria-label="Close menu"
                     onClick={() => setMenuOpen(false)}
                   />
-                  <div className="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-xl border border-line bg-white shadow-[var(--shadow)]">
-                    <div className="border-b border-line px-4 py-3">
-                      <p className="text-sm font-medium text-navy">{userName}</p>
-                      <p className="truncate text-xs text-muted">{userEmail}</p>
+                  <div className="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-[#e8e5df] bg-white shadow-[var(--shadow)]">
+                    <div className="flex items-center justify-between gap-2 border-b border-[#ece9e3] px-3.5 py-2.5">
+                      <div className="min-w-0">
+                        <p className="truncate text-[13px] font-semibold text-navy">{userName}</p>
+                        <p className="truncate text-[11.5px] text-muted">{userEmail}</p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-[#f2f0ec] px-2 py-0.5 text-[10px] font-semibold text-ink-soft">
+                        {currency}
+                      </span>
                     </div>
                     <div className="p-1.5">
-                      {accountLinks.map((link) => (
-                        <Link
-                          key={link.href + link.label}
-                          href={link.href}
-                          onClick={() => setMenuOpen(false)}
-                          className="block rounded-lg px-3 py-2 text-sm text-ink-soft hover:bg-[#f4f6f8] hover:text-navy"
-                        >
-                          {link.label}
-                        </Link>
-                      ))}
+                      {accountLinks.map((link) => {
+                        const Icon = link.icon;
+                        return (
+                          <Link
+                            key={link.href + link.label}
+                            href={link.href}
+                            onClick={() => setMenuOpen(false)}
+                            className="flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-[13px] text-ink-soft transition hover:bg-[#f6f4f0] hover:text-navy"
+                          >
+                            <Icon size={14} className="shrink-0 text-muted" />
+                            {link.label}
+                          </Link>
+                        );
+                      })}
                       {canSwitchToMentor ? (
-                        <div onClick={() => setMenuOpen(false)}>
+                        <div className="my-1" onClick={() => setMenuOpen(false)}>
                           <PortalSwitcher current="mentee" />
                         </div>
                       ) : null}
+                      <div className="my-1 border-t border-[#ece9e3]" />
                       <Link
                         href="/"
                         onClick={() => setMenuOpen(false)}
-                        className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-ink-soft hover:bg-[#f4f6f8]"
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-[13px] text-ink-soft transition hover:bg-[#f6f4f0] hover:text-navy"
                       >
-                        <ExternalLink size={14} /> View site
+                        <ExternalLink size={14} className="shrink-0 text-muted" /> View site
                       </Link>
                       <button
                         type="button"
                         onClick={() => signOut({ callbackUrl: "/" })}
-                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-ink-soft hover:bg-[#f4f6f8]"
+                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-1.5 text-[13px] text-ink-soft transition hover:bg-[#f6f4f0] hover:text-navy"
                       >
-                        <LogOut size={14} /> Log out
+                        <LogOut size={14} className="shrink-0 text-muted" /> Log out
                       </button>
                     </div>
                   </div>
@@ -268,17 +310,17 @@ export function MenteeShell({
 
             <button
               type="button"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-line text-navy lg:hidden"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#e4e1db] bg-white text-navy lg:hidden"
               onClick={() => setDrawerOpen(true)}
               aria-label="Open menu"
             >
-              <Menu size={18} />
+              <Menu size={17} />
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl flex-1 px-4 py-6 sm:px-5 md:px-8 md:py-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-5 md:px-8 md:py-7">
         {children}
       </main>
       <PortalFooter variant="mentee" />

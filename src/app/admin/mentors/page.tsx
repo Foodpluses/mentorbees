@@ -239,32 +239,65 @@ export default async function AdminMentorsPage({
           ]}
         />
 
-        {mentors.length === 0 ? (
-          <AdminEmpty label="No mentors match your filters." />
-        ) : (
-          <div className="divide-y divide-line">
-            {mentors.map((mentor) => (
-              <article key={mentor.id} className="p-5">
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                  <div className="flex gap-3">
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#eef1f5] text-sm font-semibold text-navy">
-                      {initials(mentor.user.firstName, mentor.user.lastName)}
-                    </span>
-                    <div>
-                      <h2 className="text-lg font-semibold text-navy">
-                        {mentor.user.firstName} {mentor.user.lastName}
-                        <span className="ml-2 text-sm font-normal text-muted">
-                          · {mentor.designation || "Mentor"}
+        <div className="overflow-x-auto overscroll-x-contain">
+          {mentors.length === 0 ? (
+            <AdminEmpty label="No mentors match your filters." />
+          ) : (
+            <table className="admin-table admin-table-sticky min-w-[920px]">
+              <thead>
+                <tr>
+                  <th>Mentor</th>
+                  <th>Rate &amp; Experience</th>
+                  <th>Skills</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {mentors.map((mentor) => (
+                  <tr key={mentor.id} className="group">
+                    <td>
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f2f0ec] text-[11.5px] font-semibold text-navy">
+                          {initials(mentor.user.firstName, mentor.user.lastName)}
                         </span>
-                      </h2>
-                      <p className="mt-1 text-sm text-ink-soft">
-                        {formatMoney(Number(mentor.hourlyRate), mentor.rateCurrency)}
-                        /hr · {mentor.yearsExperience} yrs ·{" "}
-                        {mentor.skills.map((s) => s.name).slice(0, 4).join(", ") ||
-                          "No skills"}
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-navy">
+                            {mentor.user.firstName} {mentor.user.lastName}
+                          </p>
+                          <p className="truncate text-[12px] text-muted">
+                            {mentor.designation || "Mentor"}
+                            {mentor.companyWorked ? ` · ${mentor.companyWorked}` : ""}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <p className="font-semibold text-navy tabular-nums">
+                        {formatMoney(Number(mentor.hourlyRate), mentor.rateCurrency)}/hr
                       </p>
-                      <p className="mt-2 line-clamp-2 text-sm text-muted">{mentor.bio}</p>
-                      <div className="mt-3 flex flex-wrap gap-2">
+                      <p className="text-[12px] text-muted tabular-nums">
+                        {mentor.yearsExperience} yrs exp
+                      </p>
+                    </td>
+                    <td>
+                      <div className="flex max-w-[220px] flex-wrap gap-1">
+                        {mentor.skills.length > 0 ? (
+                          mentor.skills.slice(0, 3).map((s) => (
+                            <span
+                              key={s.id}
+                              className="rounded-full bg-[#f2f0ec] px-2 py-0.5 text-[11px] font-medium text-ink-soft"
+                            >
+                              {s.name}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-[12px] text-muted">—</span>
+                        )}
+                      </div>
+                    </td>
+                    <td>
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <span
                           className={
                             mentor.isApproved
@@ -275,45 +308,49 @@ export default async function AdminMentorsPage({
                           {mentor.isApproved ? "Approved" : "Pending"}
                         </span>
                         {mentor.isFeatured && (
-                          <span className="admin-badge admin-badge-mentor">Featured</span>
+                          <span className="admin-badge admin-badge-mentor">
+                            Featured
+                          </span>
                         )}
                       </div>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    <AdminIconAction
-                      href={`/admin/mentors?edit=${mentor.id}`}
-                      icon={Pencil}
-                      label="Edit"
-                    />
-                    <form action={toggleMentorApprove}>
-                      <input type="hidden" name="id" value={mentor.id} />
-                      <input
-                        type="hidden"
-                        name="approved"
-                        value={String(mentor.isApproved)}
-                      />
-                      <AdminIconAction
-                        type="submit"
-                        icon={mentor.isApproved ? EyeOff : CheckCircle2}
-                        label={mentor.isApproved ? "Unpublish" : "Approve"}
-                      />
-                    </form>
-                    <form action={deleteMentor}>
-                      <input type="hidden" name="id" value={mentor.id} />
-                      <AdminIconAction
-                        type="submit"
-                        icon={Trash2}
-                        label="Delete"
-                        variant="danger"
-                      />
-                    </form>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
+                    </td>
+                    <td>
+                      <div className="flex items-center justify-end gap-1.5">
+                        <AdminIconAction
+                          href={`/admin/mentors?edit=${mentor.id}`}
+                          icon={Pencil}
+                          label="Edit"
+                        />
+                        <form action={toggleMentorApprove}>
+                          <input type="hidden" name="id" value={mentor.id} />
+                          <input
+                            type="hidden"
+                            name="approved"
+                            value={String(mentor.isApproved)}
+                          />
+                          <AdminIconAction
+                            type="submit"
+                            icon={mentor.isApproved ? EyeOff : CheckCircle2}
+                            label={mentor.isApproved ? "Unpublish" : "Approve"}
+                          />
+                        </form>
+                        <form action={deleteMentor}>
+                          <input type="hidden" name="id" value={mentor.id} />
+                          <AdminIconAction
+                            type="submit"
+                            icon={Trash2}
+                            label="Delete"
+                            variant="danger"
+                          />
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
 
         <AdminPagination
           basePath="/admin/mentors"

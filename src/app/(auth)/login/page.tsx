@@ -78,20 +78,26 @@ function LoginForm() {
 
   return (
     <>
-      <div className="border-b border-line bg-[#fafbfc] px-4 py-4 sm:px-6 sm:py-5 md:px-8">
-        <div className="mx-auto mb-4 max-w-[220px] sm:max-w-[260px]">
+      <div className="border-b border-[#ece9e3] bg-[#faf9f7] px-5 py-4 text-center sm:px-6">
+        <div className="mx-auto mb-2.5 max-w-[140px]">
           <SignInScene />
         </div>
-        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-honey-deep">
+        <p className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-honey-deep">
           Welcome back
         </p>
-        <h1 className="mt-1 font-display text-[1.75rem] text-navy sm:text-3xl">Sign in</h1>
-        <p className="mt-1 text-sm text-ink-soft">
+        <h1 className="mt-0.5 font-display text-[1.75rem] leading-tight text-navy">
+          Sign in
+        </h1>
+        <p className="mt-0.5 text-[13px] text-ink-soft">
           Your next session is one login away.
         </p>
       </div>
-      <form onSubmit={onSubmit} noValidate className="px-4 py-6 sm:px-6 sm:py-8 md:px-8">
-        <div className="grid gap-4">
+      <form
+        onSubmit={onSubmit}
+        noValidate
+        className="px-5 py-5 sm:px-7 sm:py-6"
+      >
+        <div className="grid gap-3.5">
           <div>
             <label className="label-field" htmlFor="email">
               Email *
@@ -120,34 +126,39 @@ function LoginForm() {
             error={fieldErrors.password}
           />
         </div>
-        <label className="mt-4 flex items-center gap-2 text-sm text-ink-soft">
+        <label className="mt-3.5 flex items-center gap-2 text-[13px] text-ink-soft">
           <input type="checkbox" defaultChecked className="accent-navy" />
           Keep me signed in
         </label>
         {registered && !error ? (
-          <p className="mt-3 text-sm text-success">
+          <p className="mt-2.5 text-[13px] text-success">
             Account created. Please sign in.
           </p>
         ) : null}
-        {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
+        {error ? <p className="mt-2.5 text-[13px] text-danger">{error}</p> : null}
         <Button
           type="submit"
           loading={loading}
           loadingText="Signing in…"
-          className="mt-6"
+          className="mt-4"
           fullWidth
         >
           Log in
         </Button>
-        <p className="mt-6 text-sm text-ink-soft">
-          <Link href="/forgot-password" className="font-medium text-navy">
+        <div className="mt-4 flex items-center justify-between gap-4 border-t border-[#ece9e3] pt-3.5 text-[13px] text-ink-soft">
+          <Link
+            href="/forgot-password"
+            className="font-medium text-ink-soft transition hover:text-navy hover:underline"
+          >
             Forgot password?
           </Link>
-          {" · "}
-          <Link href="/register" className="font-medium text-navy">
-            Sign up
+          <Link
+            href="/register"
+            className="font-semibold text-navy transition hover:underline"
+          >
+            Create an account
           </Link>
-        </p>
+        </div>
       </form>
     </>
   );

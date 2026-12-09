@@ -1,8 +1,5 @@
 import { Suspense } from "react";
-import { sendMentorSupportMessage } from "@/app/mentor/actions";
-import { Field } from "@/components/admin/AdminForm";
 import { ChatInbox } from "@/components/chat/ChatInbox";
-import { HiveScene } from "@/components/illustrations/LearningScenes";
 import { ToastFromQuery } from "@/components/ui/ToastFromQuery";
 import { auth } from "@/lib/auth";
 import { listConversationsForUser } from "@/lib/interactions/chat";
@@ -13,18 +10,23 @@ export const dynamic = "force-dynamic";
 export default async function MentorMessagesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ c?: string; sent?: string; interested?: string }>;
+  searchParams: Promise<{
+    c?: string;
+    sent?: string;
+    interested?: string;
+    tab?: string;
+  }>;
 }) {
   const session = await auth();
   if (!session?.user) return null;
   const sp = await searchParams;
 
-  const [conversations, supportMessages] = await Promise.all([
+  const [conversations, supportRows] = await Promise.all([
     listConversationsForUser(session.user.id),
     prisma.contactMessage.findMany({
       where: { userId: session.user.id },
       orderBy: { createdAt: "desc" },
-      take: 8,
+      take: 20,
     }),
   ]);
 
@@ -86,20 +88,27 @@ export default async function MentorMessagesPage({
     }
   }
 
+  const supportMessages = supportRows.map((m) => ({
+    id: m.id,
+    message: m.message,
+    isRead: m.isRead,
+    createdAt: m.createdAt.toISOString(),
+  }));
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       <Suspense fallback={null}>
         <ToastFromQuery flags={["sent", "interested"]} />
       </Suspense>
-      <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h1 className="font-display text-3xl text-navy">Messages</h1>
-          <p className="mt-1 text-sm text-ink-soft">
-            Guide mentees in-platform. Phone numbers and personal contacts stay
-            blocked in chat.
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-navy sm:text-[28px]">
+            Messages
+          </h1>
+          <p className="text-[13px] text-ink-soft">
+            Guide mentees in-platform or message Mentorbees Support in one inbox.
           </p>
         </div>
-        <HiveScene className="hidden max-h-[140px] lg:block" />
       </div>
 
       <ChatInbox
@@ -108,48 +117,9 @@ export default async function MentorMessagesPage({
         activeId={activeId}
         messages={messages}
         peerName={peerName}
+        supportMessages={supportMessages}
+        initialView={sp.tab === "support" ? "support" : "chat"}
       />
-
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-navy">Support</h2>
-        <form
-          action={sendMentorSupportMessage}
-          className="space-y-3 rounded-xl border border-line bg-white p-5"
-        >
-          <Field label="Message Mentorbees">
-            <textarea
-              name="message"
-              required
-              rows={4}
-              className="input-field"
-              placeholder="Ask about scheduling, payouts, or profile approval…"
-            />
-          </Field>
-          <button
-            type="submit"
-            className="inline-flex h-10 items-center rounded-md bg-navy px-4 text-[13px] font-semibold text-white"
-            style={{ color: "#ffffff" }}
-          >
-            Send to support
-          </button>
-        </form>
-        <ul className="space-y-2">
-          {supportMessages.map((m) => (
-            <li
-              key={m.id}
-              className="rounded-xl border border-line bg-white px-4 py-3"
-            >
-              <p className="text-[12px] text-muted">
-                {m.createdAt.toLocaleString("en-GB")} ·{" "}
-                {m.isRead ? "Read" : "Sent"}
-              </p>
-              <p className="mt-2 whitespace-pre-wrap text-sm text-ink-soft">
-                {m.message}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </section>
     </div>
   );
 }
