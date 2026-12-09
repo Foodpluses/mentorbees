@@ -757,6 +757,176 @@ With these sample company specific interview questions, you will see what being 
     }
   }
 
+  await prisma.siteSetting.upsert({
+    where: { key: "payments.config" },
+    update: {},
+    create: {
+      key: "payments.config",
+      value: JSON.stringify({
+        enabled: false,
+        activeProvider: "STRIPE",
+        mode: "TEST",
+        stripe: {
+          test: { publishableKey: "", secretKey: "", webhookSecret: "" },
+          live: { publishableKey: "", secretKey: "", webhookSecret: "" },
+        },
+        paystack: {
+          test: { publicKey: "", secretKey: "" },
+          live: { publicKey: "", secretKey: "" },
+        },
+      }),
+    },
+  });
+
+  await prisma.siteSetting.upsert({
+    where: { key: "smtp.config" },
+    update: {},
+    create: {
+      key: "smtp.config",
+      value: JSON.stringify({
+        enabled: false,
+        host: "",
+        port: 587,
+        secure: false,
+        user: "",
+        password: "",
+        fromName: "Mentorbees",
+        fromEmail: "",
+      }),
+    },
+  });
+
+  await prisma.siteSetting.upsert({
+    where: { key: "app.config" },
+    update: {},
+    create: {
+      key: "app.config",
+      value: JSON.stringify({
+        otpEnabled: true,
+        otpTtlMinutes: 10,
+        supportEmail: "help@mentorbees.com",
+        siteName: "Mentorbees",
+      }),
+    },
+  });
+
+
+  const steveMentor = await prisma.user.findUniqueOrThrow({
+    where: { email: "steve.a@mentorbees.com" },
+    include: { mentorProfile: true },
+  });
+
+  if (steveMentor.mentorProfile) {
+    const slots = [
+      { weekday: 1, startTime: "18:00", endTime: "20:00" },
+      { weekday: 3, startTime: "18:00", endTime: "20:00" },
+      { weekday: 6, startTime: "10:00", endTime: "13:00" },
+    ];
+    for (const slot of slots) {
+      await prisma.mentorAvailability.upsert({
+        where: {
+          mentorProfileId_weekday_startTime_endTime: {
+            mentorProfileId: steveMentor.mentorProfile.id,
+            weekday: slot.weekday,
+            startTime: slot.startTime,
+            endTime: slot.endTime,
+          },
+        },
+        update: {},
+        create: {
+          mentorProfileId: steveMentor.mentorProfile.id,
+          ...slot,
+        },
+      });
+    }
+  }
+
+  const existingBooking = await prisma.booking.findFirst({
+    where: { menteeId: mentee.id, mentorId: steveMentor.id },
+  });
+  if (!existingBooking) {
+    const starts = new Date();
+    starts.setDate(starts.getDate() + 2);
+    starts.setHours(18, 0, 0, 0);
+    const ends = new Date(starts);
+    ends.setHours(19, 0, 0, 0);
+    await prisma.booking.create({
+      data: {
+        menteeId: mentee.id,
+        mentorId: steveMentor.id,
+        title: "Interview Q&A practice",
+        notes: "Focus on API testing scenarios.",
+        startsAt: starts,
+        endsAt: ends,
+        status: "PENDING",
+      },
+    });
+    const acceptedStart = new Date();
+    acceptedStart.setDate(acceptedStart.getDate() + 5);
+    acceptedStart.setHours(10, 0, 0, 0);
+    const acceptedEnd = new Date(acceptedStart);
+    acceptedEnd.setHours(11, 0, 0, 0);
+    await prisma.booking.create({
+      data: {
+        menteeId: mentee.id,
+        mentorId: steveMentor.id,
+        title: "Live project walkthrough",
+        startsAt: acceptedStart,
+        endsAt: acceptedEnd,
+        status: "ACCEPTED",
+      },
+    });
+  }
+
+  const resourceCount = await prisma.mentorResource.count({
+    where: { mentorId: steveMentor.id },
+  });
+  if (resourceCount === 0) {
+    await prisma.mentorResource.createMany({
+      data: [
+        {
+          mentorId: steveMentor.id,
+          title: "ISTQB foundation cheat sheet",
+          kind: "link",
+          url: "https://www.istqb.org",
+          notes: "Quick revision for foundation-level interviews.",
+        },
+        {
+          mentorId: steveMentor.id,
+          title: "API testing checklist",
+          kind: "doc",
+          url: "https://learning.mentorbees.com/api-checklist",
+          notes: "Status codes, contracts, and negative cases.",
+        },
+      ],
+    });
+  }
+
+  const payoutCount = await prisma.mentorPayout.count({
+    where: { mentorId: steveMentor.id },
+  });
+  if (payoutCount === 0) {
+    await prisma.mentorPayout.createMany({
+      data: [
+        {
+          mentorId: steveMentor.id,
+          amountCents: 12500,
+          currency: "USD",
+          status: "PAID",
+          periodLabel: "Nov 2026",
+          paidAt: new Date("2026-11-28"),
+        },
+        {
+          mentorId: steveMentor.id,
+          amountCents: 9800,
+          currency: "USD",
+          status: "PENDING",
+          periodLabel: "Dec 2026",
+        },
+      ],
+    });
+  }
+
   console.log("Seed complete.");
   console.log("Admin: admin@mentorbees.com / Password123!");
   console.log("Mentee: mentee@mentorbees.com / Password123!");

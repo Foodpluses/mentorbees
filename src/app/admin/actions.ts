@@ -92,6 +92,24 @@ export async function createUser(formData: FormData) {
         isApproved: false,
       },
     });
+    // Mentors always get a mentee desk for portal switching.
+    await prisma.menteeProfile.create({
+      data: { userId: user.id, bio: str(formData, "bio") || "" },
+    });
+    const freemium = await prisma.plan.findUnique({ where: { slug: "freemium" } });
+    if (freemium) {
+      const trialEnds = new Date();
+      trialEnds.setDate(trialEnds.getDate() + 7);
+      await prisma.subscription.create({
+        data: {
+          userId: user.id,
+          planId: freemium.id,
+          status: "TRIALING",
+          trialEndsAt: trialEnds,
+          currentPeriodEnd: trialEnds,
+        },
+      });
+    }
   }
 
   if (role === "MENTEE") {
@@ -304,4 +322,111 @@ export async function deleteMessage(formData: FormData) {
   await requireAdmin();
   await prisma.contactMessage.delete({ where: { id: str(formData, "id") } });
   revalidateAdmin("/admin/messages", "/admin");
+}
+
+/* ─── Companies ─────────────────────────────────────── */
+
+export async function createCompany(formData: FormData) {
+  await requireAdmin();
+  const name = str(formData, "name");
+  const slug = slugify(str(formData, "slug") || name);
+  await prisma.company.create({
+    data: {
+      name,
+      slug,
+      website: str(formData, "website") || null,
+      notes: str(formData, "notes") || null,
+      industryId: str(formData, "industryId") || null,
+    },
+  });
+  finish(
+    ["/admin/companies", "/mentee/companies"],
+    "/admin/companies",
+  );
+}
+
+export async function updateCompany(formData: FormData) {
+  await requireAdmin();
+  const id = str(formData, "id");
+  const name = str(formData, "name");
+  await prisma.company.update({
+    where: { id },
+    data: {
+      name,
+      slug: slugify(str(formData, "slug") || name),
+      website: str(formData, "website") || null,
+      notes: str(formData, "notes") || null,
+      industryId: str(formData, "industryId") || null,
+    },
+  });
+  finish(
+    ["/admin/companies", "/mentee/companies"],
+    "/admin/companies",
+  );
+}
+
+export async function deleteCompany(formData: FormData) {
+  await requireAdmin();
+  await prisma.company.delete({ where: { id: str(formData, "id") } });
+  revalidateAdmin("/admin/companies", "/mentee/companies");
+}
+
+export async function createInterviewQuestion(formData: FormData) {
+  await requireAdmin();
+  const companyId = str(formData, "companyId");
+  const interviewDate = str(formData, "interviewDate");
+  await prisma.interviewQuestion.create({
+    data: {
+      companyId,
+      title: str(formData, "title"),
+      prompt: str(formData, "prompt"),
+      sampleAnswer: str(formData, "sampleAnswer") || null,
+      interviewDate: interviewDate ? new Date(interviewDate) : null,
+      extraDetailsLocked: formData.get("extraDetailsLocked") === "on",
+    },
+  });
+  finish(
+    ["/admin/companies", "/mentee/companies"],
+    `/admin/companies?edit=${companyId}`,
+  );
+}
+
+export async function deleteInterviewQuestion(formData: FormData) {
+  await requireAdmin();
+  const id = str(formData, "id");
+  const companyId = str(formData, "companyId");
+  await prisma.interviewQuestion.delete({ where: { id } });
+  revalidateAdmin("/admin/companies", "/mentee/companies");
+  if (companyId) {
+    redirect(`/admin/companies?edit=${companyId}`);
+  }
+}
+
+/* ─── Taxonomies ────────────────────────────────────── */
+
+export async function createTaxonomyItem(formData: FormData) {
+  await requireAdmin();
+  const kind = str(formData, "kind");
+  const name = str(formData, "name");
+  if (!name) return;
+  if (kind === "skill") await prisma.skill.create({ data: { name } });
+  if (kind === "technology") await prisma.technology.create({ data: { name } });
+  if (kind === "industry") await prisma.industry.create({ data: { name } });
+  if (kind === "certification") {
+    await prisma.certification.create({ data: { name } });
+  }
+  finish(["/admin/taxonomies", "/register"], `/admin/taxonomies?tab=${kind}`);
+}
+
+export async function deleteTaxonomyItem(formData: FormData) {
+  await requireAdmin();
+  const kind = str(formData, "kind");
+  const id = str(formData, "id");
+  if (kind === "skill") await prisma.skill.delete({ where: { id } });
+  if (kind === "technology") await prisma.technology.delete({ where: { id } });
+  if (kind === "industry") await prisma.industry.delete({ where: { id } });
+  if (kind === "certification") {
+    await prisma.certification.delete({ where: { id } });
+  }
+  revalidateAdmin("/admin/taxonomies", "/register");
 }

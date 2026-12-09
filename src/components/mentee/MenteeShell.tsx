@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { useEffect, useState } from "react";
+import { PortalFooter } from "@/components/layout/PortalFooter";
+import { PortalSwitcher } from "@/components/portal/PortalSwitcher";
 import { Logo } from "@/components/ui/Logo";
 import { cn, initials } from "@/lib/utils";
 
@@ -33,6 +35,7 @@ const accountLinks = [
   { href: "/mentee", label: "Dashboard" },
   { href: "/mentee/profile", label: "My account" },
   { href: "/mentee/membership", label: "Membership" },
+  { href: "/mentee/pricing", label: "Upgrade plan" },
   { href: "/mentee/messages", label: "Messages" },
   { href: "/mentee/meetings", label: "Meetings" },
   { href: "/mentee/mentors", label: "Browse mentors" },
@@ -49,12 +52,14 @@ export function MenteeShell({
   userEmail,
   planName,
   currency = "GBP",
+  canSwitchToMentor = false,
 }: {
   children: React.ReactNode;
   userName: string;
   userEmail?: string;
   planName?: string | null;
   currency?: string;
+  canSwitchToMentor?: boolean;
 }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -132,6 +137,11 @@ export function MenteeShell({
                     {link.label}
                   </Link>
                 ))}
+                {canSwitchToMentor ? (
+                  <div className="mt-1" onClick={() => setDrawerOpen(false)}>
+                    <PortalSwitcher current="mentee" />
+                  </div>
+                ) : null}
               </nav>
               <div className="border-t border-line p-3">
                 <button
@@ -149,7 +159,7 @@ export function MenteeShell({
       : null;
 
   return (
-    <div className="min-h-dvh bg-[#f7f8fa]">
+    <div className="flex min-h-dvh flex-col bg-[#f7f8fa]">
       <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-5 md:px-8">
           <div className="flex min-w-0 items-center gap-3">
@@ -231,6 +241,11 @@ export function MenteeShell({
                           {link.label}
                         </Link>
                       ))}
+                      {canSwitchToMentor ? (
+                        <div onClick={() => setMenuOpen(false)}>
+                          <PortalSwitcher current="mentee" />
+                        </div>
+                      ) : null}
                       <Link
                         href="/"
                         onClick={() => setMenuOpen(false)}
@@ -263,9 +278,10 @@ export function MenteeShell({
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-5 md:px-8 md:py-8 safe-pb">
+      <main className="mx-auto max-w-6xl flex-1 px-4 py-6 sm:px-5 md:px-8 md:py-8">
         {children}
       </main>
+      <PortalFooter variant="mentee" />
       {drawer}
     </div>
   );

@@ -5,13 +5,17 @@ import { redirect } from "next/navigation";
 import { JobPostStatus } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { assertNoContactSharing } from "@/lib/safety/contact-filter";
 
 async function requireMentee() {
   const session = await auth();
   if (!session?.user) redirect("/login");
-  if (session.user.role !== "MENTEE" && session.user.role !== "ADMIN") {
-    redirect("/dashboard");
-  }
+  if (session.user.role === "ADMIN") return session;
+  const mentee = await prisma.menteeProfile.findUnique({
+    where: { userId: session.user.id },
+    select: { id: true },
+  });
+  if (!mentee) redirect("/dashboard");
   return session;
 }
 
@@ -29,6 +33,7 @@ export async function createMenteeJobPost(formData: FormData) {
   if (!title || !description) {
     throw new Error("Title and description are required");
   }
+  assertNoContactSharing(`${title}\n${description}`);
 
   await prisma.jobPost.create({
     data: {

@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { respondToJobInterest } from "@/app/interactions/actions";
+import { updateMenteeJobStatus } from "@/app/mentee/actions";
+import { ToastFromQuery } from "@/components/ui/ToastFromQuery";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { updateMenteeJobStatus } from "@/app/mentee/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -23,17 +26,35 @@ export default async function MenteePostsPage() {
     include: {
       industries: true,
       skills: true,
+      interests: {
+        where: { status: { in: ["PENDING", "ACCEPTED"] } },
+        include: {
+          mentor: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              mentorProfile: { select: { designation: true } },
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+      },
     },
     orderBy: { createdAt: "desc" },
   });
 
   return (
     <div className="space-y-6">
+      <Suspense fallback={null}>
+        <ToastFromQuery flags={["updated"]} />
+      </Suspense>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-3xl text-navy">Current posts</h1>
           <p className="mt-1 text-sm text-ink-soft">
-            Help requests you have open with the Mentorbees community.
+            Help requests you’ve opened — review mentor interest and continue in
+            chat.
           </p>
         </div>
         <Link
@@ -89,6 +110,69 @@ export default async function MenteePostsPage() {
                   </button>
                 </form>
               </div>
+
+              {post.interests.length > 0 ? (
+                <div className="mt-4 space-y-2 border-t border-line pt-4">
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
+                    Mentor interest
+                  </p>
+                  {post.interests.map((interest) => (
+                    <div
+                      key={interest.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[#f7f8fa] px-3 py-2.5"
+                    >
+                      <div>
+                        <p className="text-sm font-medium text-navy">
+                          {interest.mentor.firstName} {interest.mentor.lastName}
+                          {interest.mentor.mentorProfile?.designation
+                            ? ` · ${interest.mentor.mentorProfile.designation}`
+                            : ""}
+                        </p>
+                        {interest.message ? (
+                          <p className="mt-1 text-[13px] text-ink-soft">
+                            {interest.message}
+                          </p>
+                        ) : null}
+                        <p className="mt-1 text-[11px] text-muted">
+                          {interest.status}
+                        </p>
+                      </div>
+                      {interest.status === "PENDING" ? (
+                        <div className="flex gap-2">
+                          <form action={respondToJobInterest}>
+                            <input type="hidden" name="interestId" value={interest.id} />
+                            <input type="hidden" name="decision" value="accept" />
+                            <button
+                              type="submit"
+                              className="rounded-md bg-navy px-3 py-1.5 text-[12px] font-semibold text-white"
+                              style={{ color: "#ffffff" }}
+                            >
+                              Accept
+                            </button>
+                          </form>
+                          <form action={respondToJobInterest}>
+                            <input type="hidden" name="interestId" value={interest.id} />
+                            <input type="hidden" name="decision" value="decline" />
+                            <button
+                              type="submit"
+                              className="rounded-md border border-line px-3 py-1.5 text-[12px] font-semibold text-ink-soft"
+                            >
+                              Decline
+                            </button>
+                          </form>
+                        </div>
+                      ) : (
+                        <Link
+                          href="/mentee/messages"
+                          className="text-[12px] font-semibold text-navy"
+                        >
+                          Open chat
+                        </Link>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : null}
             </article>
           ))}
         </div>

@@ -1,0 +1,270 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth";
+import { createMenteeBooking } from "@/lib/interactions/bookings";
+import {
+  getOrCreateConversation,
+  sendChatMessage,
+} from "@/lib/interactions/chat";
+import { prisma } from "@/lib/prisma";
+import { assertNoContactSharing } from "@/lib/safety/contact-filter";
+
+function str(form: FormData, key: string) {
+  return String(form.get(key) || "").trim();
+}
+
+async function requireUser() {
+  const session = await auth();
+  if (!session?.user) redirect("/login");
+  return session;
+}
+
+function revalidateChat(paths: string[] = []) {
+  for (const path of [
+    "/mentee/messages",
+    "/mentor/messages",
+    "/mentee/meetings",
+    "/mentor/bookings",
+    "/mentee/posts",
+    "/mentor/mentees",
+    ...paths,
+  ]) {
+    revalidatePath(path);
+  }
+}
+
+export async function startConversationWithMentor(formData: FormData) {
+  const session = await requireUser();
+  const mentorUserId = str(formData, "mentorUserId");
+  const mentorProfileId = str(formData, "mentorProfileId");
+
+  let mentorId = mentorUserId;
+  if (!mentorId && mentorProfileId) {
+    const profile = await prisma.mentorProfile.findUnique({
+      where: { id: mentorProfileId },
+      select: { userId: true, isApproved: true },
+    });
+    if (!profile?.isApproved) throw new Error("Mentor not available");
+    mentorId = profile.userId;
+  }
+  if (!mentorId) throw new Error("Mentor required");
+
+  // Ensure caller has mentee desk (mentors can switch and message as mentee too).
+  const mentee = await prisma.menteeProfile.findUnique({
+    where: { userId: session.user.id },
+    select: { id: true },
+  });
+  if (!mentee && session.user.role !== "ADMIN") {
+    throw new Error("Open your mentee desk to message mentors.");
+  }
+
+  const conversation = await getOrCreateConversation({
+    menteeId: session.user.id,
+    mentorId,
+  });
+
+  const firstMessage = str(formData, "message");
+  if (firstMessage) {
+    await sendChatMessage({
+      conversationId: conversation.id,
+      senderId: session.user.id,
+      body: firstMessage,
+    });
+  }
+
+  revalidateChat([`/mentee/messages`, `/mentor/messages`]);
+  redirect(`/mentee/messages?c=${conversation.id}`);
+}
+
+export async function sendConversationMessage(formData: FormData) {
+  const session = await requireUser();
+  const conversationId = str(formData, "conversationId");
+  const body = str(formData, "body");
+  const portal = str(formData, "portal") === "mentor" ? "mentor" : "mentee";
+
+  await sendChatMessage({
+    conversationId,
+    senderId: session.user.id,
+    body,
+  });
+
+  revalidateChat();
+  redirect(`/${portal}/messages?c=${conversationId}&sent=1`);
+}
+
+export async function requestMentorBooking(formData: FormData) {
+  const session = await requireUser();
+  const mentorProfileId = str(formData, "mentorProfileId");
+  const title = str(formData, "title") || "Mentoring session";
+  const notes = str(formData, "notes");
+  const date = str(formData, "date");
+  const startTime = str(formData, "startTime");
+  const durationMinutes = Number(formData.get("durationMinutes") || 60);
+
+  const booking = await createMenteeBooking({
+    menteeId: session.user.id,
+    mentorProfileId,
+    title,
+    notes,
+    date,
+    startTime,
+    durationMinutes,
+  });
+
+  // Open / bump chat so both sides have context.
+  await getOrCreateConversation({
+    menteeId: session.user.id,
+    mentorId: booking.mentorId,
+  }).then((conversation) =>
+    sendChatMessage({
+      conversationId: conversation.id,
+      senderId: session.user.id,
+      body: `I requested a session: “${booking.title}” on ${date} at ${startTime}. Looking forward to working together.`,
+    }).catch(() => undefined),
+  );
+
+  revalidateChat(["/mentee/meetings", "/mentor/bookings", "/mentor"]);
+  redirect("/mentee/meetings?booked=1");
+}
+
+export async function expressJobInterest(formData: FormData) {
+  const session = await requireUser();
+  const jobPostId = str(formData, "jobPostId");
+  const message = str(formData, "message");
+  if (message) assertNoContactSharing(message);
+
+  const mentor = await prisma.mentorProfile.findUnique({
+    where: { userId: session.user.id },
+    select: { id: true, isApproved: true, userId: true },
+  });
+  if (!mentor?.isApproved) throw new Error("Approved mentor profile required");
+
+  const post = await prisma.jobPost.findUnique({
+    where: { id: jobPostId },
+    select: { id: true, status: true, postedById: true, title: true },
+  });
+  if (!post || post.status !== "OPEN") {
+    throw new Error("That post isn’t open anymore.");
+  }
+  if (post.postedById === session.user.id) {
+    throw new Error("You can’t respond to your own post.");
+  }
+
+  await prisma.jobInterest.upsert({
+    where: {
+      jobPostId_mentorId: {
+        jobPostId,
+        mentorId: session.user.id,
+      },
+    },
+    update: { message: message || null, status: "PENDING" },
+    create: {
+      jobPostId,
+      mentorId: session.user.id,
+      message: message || null,
+    },
+  });
+
+  const conversation = await getOrCreateConversation({
+    menteeId: post.postedById,
+    mentorId: session.user.id,
+  });
+  await sendChatMessage({
+    conversationId: conversation.id,
+    senderId: session.user.id,
+    body:
+      message ||
+      `I’m interested in helping with your post “${post.title}”. Happy to discuss the next step on Mentorbees.`,
+  });
+
+  revalidateChat(["/mentor/mentees", "/mentee/posts", "/posts"]);
+  redirect(`/mentor/messages?c=${conversation.id}&interested=1`);
+}
+
+export async function respondToJobInterest(formData: FormData) {
+  const session = await requireUser();
+  const interestId = str(formData, "interestId");
+  const decision = str(formData, "decision"); // accept | decline
+  const interest = await prisma.jobInterest.findUnique({
+    where: { id: interestId },
+    include: { jobPost: true },
+  });
+  if (!interest || interest.jobPost.postedById !== session.user.id) {
+    throw new Error("Interest not found");
+  }
+
+  if (decision === "accept") {
+    await prisma.$transaction([
+      prisma.jobInterest.update({
+        where: { id: interestId },
+        data: { status: "ACCEPTED" },
+      }),
+      prisma.jobPost.update({
+        where: { id: interest.jobPostId },
+        data: { status: "IN_PROGRESS" },
+      }),
+      prisma.jobInterest.updateMany({
+        where: {
+          jobPostId: interest.jobPostId,
+          id: { not: interestId },
+          status: "PENDING",
+        },
+        data: { status: "DECLINED" },
+      }),
+    ]);
+
+    const conversation = await getOrCreateConversation({
+      menteeId: session.user.id,
+      mentorId: interest.mentorId,
+    });
+    await sendChatMessage({
+      conversationId: conversation.id,
+      senderId: session.user.id,
+      body: `Thanks — I’d like to move forward with you on “${interest.jobPost.title}”. Let’s plan the first session here.`,
+    });
+  } else {
+    await prisma.jobInterest.update({
+      where: { id: interestId },
+      data: { status: "DECLINED" },
+    });
+  }
+
+  revalidateChat(["/mentee/posts"]);
+  redirect("/mentee/posts?updated=1");
+}
+
+export async function leaveMentorReview(formData: FormData) {
+  const session = await requireUser();
+  const bookingId = str(formData, "bookingId");
+  const rating = Number(formData.get("rating") || 0);
+  const comment = str(formData, "comment");
+  if (rating < 1 || rating > 5) throw new Error("Choose a rating from 1–5.");
+  if (comment) assertNoContactSharing(comment);
+
+  const booking = await prisma.booking.findFirst({
+    where: {
+      id: bookingId,
+      menteeId: session.user.id,
+      status: "COMPLETED",
+    },
+  });
+  if (!booking) throw new Error("Completed session required to leave a review.");
+
+  await prisma.review.upsert({
+    where: { bookingId },
+    update: { rating, comment: comment || null },
+    create: {
+      bookingId,
+      rating,
+      comment: comment || null,
+      reviewerId: session.user.id,
+      mentorId: booking.mentorId,
+    },
+  });
+
+  revalidatePath("/mentee/meetings");
+  revalidatePath("/mentors");
+  redirect("/mentee/meetings?reviewed=1");
+}

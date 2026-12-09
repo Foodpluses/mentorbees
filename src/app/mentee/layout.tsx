@@ -2,6 +2,10 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { MenteeShell } from "@/components/mentee/MenteeShell";
+import {
+  ensureMenteeProfileForMentor,
+  getUserPortalFlags,
+} from "@/lib/portal";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +16,14 @@ export default async function MenteeLayout({
 }) {
   const session = await auth();
   if (!session?.user) redirect("/login?next=/mentee");
-  if (session.user.role !== "MENTEE" && session.user.role !== "ADMIN") {
+
+  const flagsBefore = await getUserPortalFlags(session.user.id);
+  if (flagsBefore.hasMentor) {
+    await ensureMenteeProfileForMentor(session.user.id);
+  }
+
+  const flags = await getUserPortalFlags(session.user.id);
+  if (!flags.hasMentee && session.user.role !== "ADMIN") {
     redirect("/dashboard");
   }
 
@@ -34,6 +45,7 @@ export default async function MenteeLayout({
       userEmail={session.user.email}
       planName={subscription?.plan.name}
       currency={user?.currency || "GBP"}
+      canSwitchToMentor={flags.hasMentor}
     >
       {children}
     </MenteeShell>

@@ -1,0 +1,195 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { BookingStatus } from "@prisma/client";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+
+async function requireMentor() {
+  const session = await auth();
+  if (!session?.user) redirect("/login");
+  if (session.user.role === "ADMIN") return session;
+  const mentor = await prisma.mentorProfile.findUnique({
+    where: { userId: session.user.id },
+    select: { id: true },
+  });
+  if (!mentor) redirect("/dashboard");
+  return session;
+}
+
+function str(form: FormData, key: string) {
+  return String(form.get(key) || "").trim();
+}
+
+export async function updateBookingStatus(formData: FormData) {
+  const session = await requireMentor();
+  const id = str(formData, "id");
+  const status = str(formData, "status") as BookingStatus;
+  const allowed: BookingStatus[] = [
+    "ACCEPTED",
+    "DECLINED",
+    "CANCELLED",
+    "COMPLETED",
+  ];
+  if (!allowed.includes(status)) throw new Error("Invalid status");
+
+  const booking = await prisma.booking.findFirst({
+    where: { id, mentorId: session.user.id },
+  });
+  if (!booking) throw new Error("Booking not found");
+
+  const meetingUrl = str(formData, "meetingUrl") || null;
+  await prisma.booking.update({
+    where: { id },
+    data: {
+      status,
+      ...(status === "ACCEPTED" && meetingUrl ? { meetingUrl } : {}),
+    },
+  });
+  revalidatePath("/mentor");
+  revalidatePath("/mentor/bookings");
+  revalidatePath("/mentor/calendar");
+  revalidatePath("/mentor/mentees");
+  revalidatePath("/mentee/meetings");
+}
+
+export async function addAvailabilitySlot(formData: FormData) {
+  const session = await requireMentor();
+  const profile = await prisma.mentorProfile.findUnique({
+    where: { userId: session.user.id },
+  });
+  if (!profile) throw new Error("Mentor profile required");
+
+  const weekday = Number(formData.get("weekday") || 1);
+  const startTime = str(formData, "startTime");
+  const endTime = str(formData, "endTime");
+  if (!startTime || !endTime) throw new Error("Times required");
+
+  await prisma.mentorAvailability.upsert({
+    where: {
+      mentorProfileId_weekday_startTime_endTime: {
+        mentorProfileId: profile.id,
+        weekday,
+        startTime,
+        endTime,
+      },
+    },
+    update: {},
+    create: {
+      mentorProfileId: profile.id,
+      weekday,
+      startTime,
+      endTime,
+    },
+  });
+
+  revalidatePath("/mentor/availability");
+}
+
+export async function removeAvailabilitySlot(formData: FormData) {
+  const session = await requireMentor();
+  const id = str(formData, "id");
+  const profile = await prisma.mentorProfile.findUnique({
+    where: { userId: session.user.id },
+  });
+  if (!profile) throw new Error("Mentor profile required");
+
+  await prisma.mentorAvailability.deleteMany({
+    where: { id, mentorProfileId: profile.id },
+  });
+  revalidatePath("/mentor/availability");
+}
+
+export async function createMentorResource(formData: FormData) {
+  const session = await requireMentor();
+  const title = str(formData, "title");
+  const url = str(formData, "url") || null;
+  const kind = str(formData, "kind") || "link";
+  const notes = str(formData, "notes") || null;
+  if (!title) throw new Error("Title required");
+
+  await prisma.mentorResource.create({
+    data: {
+      mentorId: session.user.id,
+      title,
+      url,
+      kind,
+      notes,
+    },
+  });
+  revalidatePath("/mentor/resources");
+}
+
+export async function deleteMentorResource(formData: FormData) {
+  const session = await requireMentor();
+  const id = str(formData, "id");
+  await prisma.mentorResource.deleteMany({
+    where: { id, mentorId: session.user.id },
+  });
+  revalidatePath("/mentor/resources");
+}
+
+export async function updateMentorProfile(formData: FormData) {
+  const session = await requireMentor();
+  const firstName = str(formData, "firstName");
+  const lastName = str(formData, "lastName");
+  const mobile = str(formData, "mobile") || null;
+  const townCity = str(formData, "townCity") || null;
+  const country = str(formData, "country") || null;
+  const designation = str(formData, "designation") || null;
+  const bio = str(formData, "bio") || null;
+  const companyWorked = str(formData, "companyWorked") || null;
+  const availability = str(formData, "availability") || null;
+  const hourlyRate = Number(formData.get("hourlyRate") || 0);
+  const yearsExperience = Number(formData.get("yearsExperience") || 0);
+  const skillIds = formData.getAll("skillIds").map(String).filter(Boolean);
+
+  await prisma.user.update({
+    where: { id: session.user.id },
+    data: { firstName, lastName, mobile, townCity, country },
+  });
+
+  await prisma.mentorProfile.upsert({
+    where: { userId: session.user.id },
+    update: {
+      designation,
+      bio,
+      companyWorked,
+      availability,
+      hourlyRate,
+      yearsExperience,
+      skills: { set: skillIds.map((id) => ({ id })) },
+    },
+    create: {
+      userId: session.user.id,
+      designation,
+      bio,
+      companyWorked,
+      availability,
+      hourlyRate,
+      yearsExperience,
+      skills: { connect: skillIds.map((id) => ({ id })) },
+    },
+  });
+
+  revalidatePath("/mentor/profile");
+  revalidatePath("/mentor");
+  revalidatePath("/mentors");
+}
+
+export async function sendMentorSupportMessage(formData: FormData) {
+  const session = await requireMentor();
+  const message = str(formData, "message");
+  if (!message) throw new Error("Message required");
+
+  await prisma.contactMessage.create({
+    data: {
+      name: `${session.user.firstName} ${session.user.lastName}`,
+      email: session.user.email,
+      message: `[Mentor support] ${message}`,
+      userId: session.user.id,
+    },
+  });
+  revalidatePath("/mentor/messages");
+}

@@ -18,6 +18,8 @@
   --shadow-soft: 0 8px 24px rgba(12, 20, 34, 0.04);
   --background: #ffffff;
   --foreground: var(--ink);
+  --font-sans: "Outfit", system-ui, sans-serif;
+  --font-display: "Cormorant Garamond", Georgia, serif;
 }
 
 @theme inline {
@@ -52,7 +54,7 @@ html {
 body {
   background: #ffffff;
   color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-sans);
   min-height: 100dvh;
   letter-spacing: -0.01em;
   overflow-x: hidden;
@@ -79,7 +81,7 @@ a:not([class*="text-"]):not([class*="btn-"]) {
 }
 
 .font-display {
-  font-family: var(--font-display), Georgia, serif;
+  font-family: var(--font-display);
   letter-spacing: -0.035em;
   font-weight: 500;
 }
@@ -200,7 +202,7 @@ a:not([class*="text-"]):not([class*="btn-"]) {
   padding: 0.8rem 1.3rem;
   font-weight: 560;
   font-size: 0.925rem;
-  transition: transform 180ms ease, background 180ms ease, box-shadow 180ms ease;
+  transition: transform 180ms ease, background 180ms ease, box-shadow 180ms ease, opacity 160ms ease;
   box-shadow: 0 10px 28px rgba(12, 20, 34, 0.12);
 }
 
@@ -209,9 +211,18 @@ a:not([class*="text-"]):not([class*="btn-"]) {
   stroke: #ffffff !important;
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
   background: var(--navy-deep);
   transform: translateY(-1px);
+}
+
+.btn-primary:disabled,
+.btn-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+  transform: none;
+  box-shadow: none;
 }
 
 .btn-secondary {

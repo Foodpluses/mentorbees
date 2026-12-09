@@ -15,6 +15,11 @@ import {
   ChevronDown,
   Menu,
   X,
+  Settings,
+  Wallet,
+  Building2,
+  Tags,
+  Mail,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { useEffect, useState } from "react";
@@ -25,11 +30,31 @@ const nav = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/users", label: "Users", icon: Users },
   { href: "/admin/mentors", label: "Mentors", icon: BookOpen },
+  { href: "/admin/companies", label: "Companies", icon: Building2 },
+  { href: "/admin/taxonomies", label: "Taxonomies", icon: Tags },
   { href: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard },
+  { href: "/admin/plans", label: "Plans", icon: CreditCard },
+  { href: "/admin/payments", label: "Payments", icon: Wallet },
+  { href: "/admin/settings", label: "App settings", icon: Settings },
+  { href: "/admin/settings/email", label: "Email / SMTP", icon: Mail },
   { href: "/admin/posts", label: "Posts", icon: Briefcase },
   { href: "/admin/messages", label: "Messages", icon: MessageSquare },
   { href: "/admin/blog", label: "Blog", icon: FileText },
 ];
+
+function isNavActive(pathname: string, href: string) {
+  if (href === "/admin") return pathname === "/admin";
+  // Prefer the longest matching nav item so /admin/settings/email
+  // does not also light up /admin/settings.
+  const matches = nav
+    .filter(
+      (item) =>
+        item.href !== "/admin" &&
+        (pathname === item.href || pathname.startsWith(`${item.href}/`)),
+    )
+    .sort((a, b) => b.href.length - a.href.length);
+  return matches[0]?.href === href;
+}
 
 function NavLinks({
   pathname,
@@ -41,10 +66,7 @@ function NavLinks({
   return (
     <nav className="flex flex-col gap-0.5 px-2.5 py-3">
       {nav.map((item) => {
-        const active =
-          item.href === "/admin"
-            ? pathname === "/admin"
-            : pathname.startsWith(item.href);
+        const active = isNavActive(pathname, item.href);
         const Icon = item.icon;
         return (
           <Link

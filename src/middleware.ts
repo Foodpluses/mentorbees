@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 
-const protectedPrefixes = ["/admin", "/mentor/home", "/mentee", "/dashboard"];
+const protectedPrefixes = ["/admin", "/mentor", "/mentee", "/dashboard"];
 
 function sessionCookieName(req: NextRequest) {
   const proto = req.headers.get("x-forwarded-proto") || req.nextUrl.protocol;
@@ -12,6 +12,13 @@ function sessionCookieName(req: NextRequest) {
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+
+  if (pathname === "/mentor/home" || pathname.startsWith("/mentor/home/")) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/mentor";
+    return NextResponse.redirect(url);
+  }
+
   const needsAuth = protectedPrefixes.some(
     (p) => pathname === p || pathname.startsWith(`${p}/`),
   );
@@ -43,7 +50,8 @@ export async function middleware(req: NextRequest) {
 export const config = {
   matcher: [
     "/admin/:path*",
-    "/mentor/home/:path*",
+    "/mentor",
+    "/mentor/:path*",
     "/mentee",
     "/mentee/:path*",
     "/dashboard",

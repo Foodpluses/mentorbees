@@ -3,34 +3,69 @@
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FormEvent, Suspense, useState } from "react";
+import { FormEvent, Suspense, useEffect, useState } from "react";
+import { SignInScene } from "@/components/illustrations/AuthScenes";
+import { Button } from "@/components/ui/Button";
+import { PasswordField } from "@/components/ui/PasswordField";
+import { useToast } from "@/components/ui/toast";
+import {
+  collectErrors,
+  email as emailRule,
+  firstError,
+  password as passwordRule,
+  type FieldErrors,
+} from "@/lib/form-validation";
+import { cn } from "@/lib/utils";
 
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
+  const toast = useToast();
+  const registered = params.get("registered") === "1";
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (registered) {
+      toast.success("Account created", "Please sign in to continue.");
+    }
+  }, [registered, toast]);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
     setError(null);
     const form = new FormData(e.currentTarget);
-    const email = String(form.get("email") || "");
-    const password = String(form.get("password") || "");
+    const emailValue = String(form.get("email") || "");
+    const passwordValue = String(form.get("password") || "");
 
-    const result = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-    });
-
-    setLoading(false);
-    if (result?.error) {
-      setError("Invalid email or password.");
+    const nextErrors = collectErrors([
+      ["email", emailRule(emailValue)],
+      ["password", passwordRule(passwordValue, 6)],
+    ]);
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) {
+      setLoading(false);
+      setError(firstError(nextErrors));
+      toast.error("Check the highlighted fields");
       return;
     }
 
+    const result = await signIn("credentials", {
+      email: emailValue,
+      password: passwordValue,
+      redirect: false,
+    });
+
+    if (result?.error) {
+      setLoading(false);
+      setError("Invalid email or password.");
+      toast.error("Sign-in failed", "Invalid email or password.");
+      return;
+    }
+
+    toast.success("Welcome back");
     const next = params.get("next");
     if (next) {
       router.push(next);
@@ -44,6 +79,9 @@ function LoginForm() {
   return (
     <>
       <div className="border-b border-line bg-[#fafbfc] px-4 py-4 sm:px-6 sm:py-5 md:px-8">
+        <div className="mx-auto mb-4 max-w-[220px] sm:max-w-[260px]">
+          <SignInScene />
+        </div>
         <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-honey-deep">
           Welcome back
         </p>
@@ -52,43 +90,55 @@ function LoginForm() {
           Your next session is one login away.
         </p>
       </div>
-      <form onSubmit={onSubmit} className="px-4 py-6 sm:px-6 sm:py-8 md:px-8">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2">
+      <form onSubmit={onSubmit} noValidate className="px-4 py-6 sm:px-6 sm:py-8 md:px-8">
+        <div className="grid gap-4">
+          <div>
             <label className="label-field" htmlFor="email">
-              Email
+              Email *
             </label>
             <input
               id="email"
               name="email"
               type="email"
-              required
               placeholder="Email"
-              className="input-field"
+              className={cn(
+                "input-field",
+                fieldErrors.email && "border-danger/50",
+              )}
             />
+            {fieldErrors.email ? (
+              <p className="mt-1.5 text-[12px] text-danger">{fieldErrors.email}</p>
+            ) : null}
           </div>
-          <div className="sm:col-span-2">
-            <label className="label-field" htmlFor="password">
-              Password
-            </label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              required
-              placeholder="Password"
-              className="input-field"
-            />
-          </div>
+          <PasswordField
+            id="password"
+            name="password"
+            label="Password"
+            placeholder="Password"
+            autoComplete="current-password"
+            minLength={6}
+            error={fieldErrors.password}
+          />
         </div>
         <label className="mt-4 flex items-center gap-2 text-sm text-ink-soft">
           <input type="checkbox" defaultChecked className="accent-navy" />
           Keep me signed in
         </label>
-        {error && <p className="mt-3 text-sm text-danger">{error}</p>}
-        <button type="submit" disabled={loading} className="btn-primary mt-6 w-full sm:w-auto">
-          {loading ? "Signing in…" : "Log in"}
-        </button>
+        {registered && !error ? (
+          <p className="mt-3 text-sm text-success">
+            Account created. Please sign in.
+          </p>
+        ) : null}
+        {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
+        <Button
+          type="submit"
+          loading={loading}
+          loadingText="Signing in…"
+          className="mt-6"
+          fullWidth
+        >
+          Log in
+        </Button>
         <p className="mt-6 text-sm text-ink-soft">
           <Link href="/forgot-password" className="font-medium text-navy">
             Forgot password?

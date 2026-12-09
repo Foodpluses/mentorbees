@@ -88,7 +88,7 @@ export default async function MenteeMentorsPage({
                   className="rounded-md bg-navy px-2.5 py-1.5 text-[12px] font-semibold text-white"
                   style={{ color: "#ffffff" }}
                 >
-                  View
+                  Book / view
                 </Link>
               </div>
               <p className="mt-3 text-[12px] text-muted">

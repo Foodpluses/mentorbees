@@ -31,6 +31,42 @@ enum JobPostStatus {
   CLOSED
 }
 
+enum PaymentProvider {
+  STRIPE
+  PAYSTACK
+}
+
+enum PaymentMode {
+  TEST
+  LIVE
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum BookingStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+  COMPLETED
+}
+
+enum PayoutStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+enum DiscountType {
+  PERCENT
+  FIXED
+}
+
 model User {
   id            String    @id @default(cuid())
   email         String    @unique
@@ -48,14 +84,24 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  mentorProfile  MentorProfile?
-  menteeProfile  MenteeProfile?
-  subscriptions  Subscription[]
-  jobPosts       JobPost[]      @relation("PostedBy")
-  reviewsGiven   Review[]       @relation("ReviewsGiven")
-  reviewsReceived Review[]      @relation("ReviewsReceived")
-  blogPosts      BlogPost[]
-  contactMessages ContactMessage[]
+  mentorProfile     MentorProfile?
+  menteeProfile     MenteeProfile?
+  subscriptions     Subscription[]
+  payments          Payment[]
+  jobPosts          JobPost[]           @relation("PostedBy")
+  reviewsGiven      Review[]            @relation("ReviewsGiven")
+  reviewsReceived   Review[]            @relation("ReviewsReceived")
+  blogPosts         BlogPost[]
+  contactMessages   ContactMessage[]
+  bookingsAsMentee  Booking[]           @relation("BookingMentee")
+  bookingsAsMentor  Booking[]           @relation("BookingMentor")
+  mentorResources   MentorResource[]
+  mentorPayouts     MentorPayout[]
+  couponRedemptions CouponRedemption[]
+  conversationsAsMentee Conversation[] @relation("ConversationMentee")
+  conversationsAsMentor Conversation[] @relation("ConversationMentor")
+  chatMessages          ChatMessage[]
+  jobInterests          JobInterest[]
 }
 
 model MentorProfile {
@@ -73,11 +119,12 @@ model MentorProfile {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  skills         Skill[]
-  technologies   Technology[]
-  industries     Industry[]
-  certifications Certification[]
+  user            User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skills          Skill[]
+  technologies    Technology[]
+  industries      Industry[]
+  certifications  Certification[]
+  weeklySlots     MentorAvailability[]
 }
 
 model MenteeProfile {
@@ -152,25 +199,74 @@ model Certification {
 }
 
 model Plan {
-  id           String   @id @default(cuid())
-  slug         String   @unique
-  name         String
-  description  String
-  monthlyPrice Decimal  @db.Decimal(10, 2)
-  biAnnualPrice Decimal @db.Decimal(10, 2)
-  currency     String   @default("GBP")
-  isFree       Boolean  @default(false)
-  sortOrder    Int      @default(0)
-  features     String[]
-  interviewSessions Int @default(1)
-  projectSessions   Int @default(1)
-  assessmentSessions Int @default(1)
-  jobAppsPerWeek    Int @default(90)
-  accentColor  String   @default("#1B2A41")
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                 String   @id @default(cuid())
+  slug               String   @unique
+  name               String
+  description        String
+  monthlyPrice       Decimal  @db.Decimal(10, 2)
+  biAnnualPrice      Decimal  @db.Decimal(10, 2)
+  /// Optional “was” price shown with strikethrough on pricing cards.
+  compareAtMonthly   Decimal? @db.Decimal(10, 2)
+  compareAtBiAnnual  Decimal? @db.Decimal(10, 2)
+  currency           String   @default("GBP")
+  isFree             Boolean  @default(false)
+  isActive           Boolean  @default(true)
+  sortOrder          Int      @default(0)
+  /// Feature / benefit breakdown shown on pricing cards (one item per line in admin).
+  features           String[]
+  interviewSessions  Int      @default(1)
+  projectSessions    Int      @default(1)
+  assessmentSessions Int      @default(1)
+  jobAppsPerWeek     Int      @default(90)
+  accentColor        String   @default("#1B2A41")
+  badgeLabel         String?
+  /// Built-in plan discount (applied before coupons at checkout).
+  discountType       DiscountType?
+  discountValue      Decimal? @db.Decimal(10, 2)
+  discountLabel      String?
+  discountActive     Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   subscriptions Subscription[]
+  payments      Payment[]
+  coupons       Coupon[]
+}
+
+model Coupon {
+  id               String       @id @default(cuid())
+  code             String       @unique
+  description      String?
+  discountType     DiscountType
+  discountValue    Decimal      @db.Decimal(10, 2)
+  /// Null = valid for every plan.
+  planId           String?
+  maxRedemptions   Int?
+  redemptionCount  Int          @default(0)
+  expiresAt        DateTime?
+  isActive         Boolean      @default(true)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  plan        Plan?              @relation(fields: [planId], references: [id], onDelete: SetNull)
+  redemptions CouponRedemption[]
+
+  @@index([planId])
+  @@index([isActive, expiresAt])
+}
+
+model CouponRedemption {
+  id        String   @id @default(cuid())
+  couponId  String
+  userId    String
+  paymentId String?
+  createdAt DateTime @default(now())
+
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([couponId, userId])
+  @@index([userId])
 }
 
 model Subscription {
@@ -183,11 +279,158 @@ model Subscription {
   currentPeriodStart DateTime             @default(now())
   currentPeriodEnd   DateTime
   cancelAtPeriodEnd  Boolean              @default(false)
+  provider           PaymentProvider?
+  providerCustomerId String?
+  providerSubId      String?
+  providerRef        String?
   createdAt          DateTime             @default(now())
   updatedAt          DateTime             @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   plan Plan @relation(fields: [planId], references: [id])
+}
+
+model Payment {
+  id          String          @id @default(cuid())
+  userId      String
+  planId      String?
+  amountCents Int
+  currency    String          @default("USD")
+  provider    PaymentProvider
+  mode        PaymentMode     @default(TEST)
+  status      PaymentStatus   @default(PENDING)
+  externalId  String?
+  interval    SubscriptionInterval?
+  metadata    Json?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan Plan? @relation(fields: [planId], references: [id])
+
+  @@index([externalId])
+  @@index([userId, createdAt])
+}
+
+model Booking {
+  id         String        @id @default(cuid())
+  menteeId   String
+  mentorId   String
+  title      String
+  notes      String?       @db.Text
+  meetingUrl String?
+  startsAt   DateTime
+  endsAt     DateTime
+  status     BookingStatus @default(PENDING)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  mentee User    @relation("BookingMentee", fields: [menteeId], references: [id], onDelete: Cascade)
+  mentor User    @relation("BookingMentor", fields: [mentorId], references: [id], onDelete: Cascade)
+  review Review?
+
+  @@index([mentorId, startsAt])
+  @@index([menteeId, startsAt])
+}
+
+model Conversation {
+  id            String    @id @default(cuid())
+  menteeId      String
+  mentorId      String
+  lastMessageAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  mentee   User          @relation("ConversationMentee", fields: [menteeId], references: [id], onDelete: Cascade)
+  mentor   User          @relation("ConversationMentor", fields: [mentorId], references: [id], onDelete: Cascade)
+  messages ChatMessage[]
+
+  @@unique([menteeId, mentorId])
+  @@index([menteeId, lastMessageAt])
+  @@index([mentorId, lastMessageAt])
+}
+
+model ChatMessage {
+  id             String    @id @default(cuid())
+  conversationId String
+  senderId       String
+  body           String    @db.Text
+  createdAt      DateTime  @default(now())
+  readAt         DateTime?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+}
+
+enum JobInterestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+model JobInterest {
+  id        String            @id @default(cuid())
+  jobPostId String
+  mentorId  String
+  message   String?           @db.Text
+  status    JobInterestStatus @default(PENDING)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  jobPost JobPost @relation(fields: [jobPostId], references: [id], onDelete: Cascade)
+  mentor  User    @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+
+  @@unique([jobPostId, mentorId])
+  @@index([mentorId, createdAt])
+  @@index([jobPostId, status])
+}
+
+model MentorAvailability {
+  id              String @id @default(cuid())
+  mentorProfileId String
+  weekday         Int
+  startTime       String
+  endTime         String
+
+  mentorProfile MentorProfile @relation(fields: [mentorProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([mentorProfileId, weekday, startTime, endTime])
+}
+
+model MentorResource {
+  id        String   @id @default(cuid())
+  mentorId  String
+  title     String
+  kind      String   @default("link")
+  url       String?
+  filePath  String?
+  notes     String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  mentor User @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+
+  @@index([mentorId])
+}
+
+model MentorPayout {
+  id          String       @id @default(cuid())
+  mentorId    String
+  amountCents Int
+  currency    String       @default("USD")
+  status      PayoutStatus @default(PENDING)
+  periodLabel String
+  notes       String?
+  paidAt      DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  mentor User @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+
+  @@index([mentorId, createdAt])
 }
 
 model SessionProgram {
@@ -212,10 +455,11 @@ model JobPost {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  postedBy     User         @relation("PostedBy", fields: [postedById], references: [id], onDelete: Cascade)
+  postedBy     User          @relation("PostedBy", fields: [postedById], references: [id], onDelete: Cascade)
   industries   Industry[]
   skills       Skill[]
   technologies Technology[]
+  interests    JobInterest[]
 }
 
 model Review {
@@ -224,10 +468,14 @@ model Review {
   comment    String?  @db.Text
   reviewerId String
   mentorId   String
+  bookingId  String?  @unique
   createdAt  DateTime @default(now())
 
-  reviewer User @relation("ReviewsGiven", fields: [reviewerId], references: [id], onDelete: Cascade)
-  mentor   User @relation("ReviewsReceived", fields: [mentorId], references: [id], onDelete: Cascade)
+  reviewer User     @relation("ReviewsGiven", fields: [reviewerId], references: [id], onDelete: Cascade)
+  mentor   User     @relation("ReviewsReceived", fields: [mentorId], references: [id], onDelete: Cascade)
+  booking  Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@index([mentorId, createdAt])
 }
 
 model BlogPost {
@@ -262,4 +510,18 @@ model SiteSetting {
   id    String @id @default(cuid())
   key   String @unique
   value String @db.Text
+}
+
+model EmailOtp {
+  id         String    @id @default(cuid())
+  email      String
+  purpose    String    @default("signup")
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([email, purpose])
+  @@index([expiresAt])
 }
