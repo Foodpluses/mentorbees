@@ -10,6 +10,10 @@ import {
 } from "@/lib/interactions/chat";
 import { prisma } from "@/lib/prisma";
 import { assertNoContactSharing } from "@/lib/safety/contact-filter";
+import {
+  validateMaterialText,
+  validateMaterialUrl,
+} from "@/lib/safety/material-links";
 
 function str(form: FormData, key: string) {
   return String(form.get(key) || "").trim();
@@ -313,4 +317,74 @@ export async function leaveMentorReview(formData: FormData) {
   revalidatePath("/mentee/meetings");
   revalidatePath("/mentors");
   redirect("/mentee/meetings?reviewed=1");
+}
+
+export async function addBookingMaterial(
+  formData: FormData,
+): Promise<SendMessageResult> {
+  const session = await requireUser();
+  const bookingId = str(formData, "bookingId");
+  const title = str(formData, "title");
+  const rawUrl = str(formData, "url");
+  const notes = str(formData, "notes");
+  const kind = str(formData, "kind") || "link";
+
+  if (!bookingId) return { ok: false, error: "Booking is required." };
+  if (!title) return { ok: false, error: "Add a title for this material." };
+
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: { id: true, menteeId: true, mentorId: true },
+  });
+  if (
+    !booking ||
+    (booking.menteeId !== session.user.id &&
+      booking.mentorId !== session.user.id)
+  ) {
+    return { ok: false, error: "You don’t have access to this session." };
+  }
+
+  try {
+    validateMaterialText(title, notes);
+    const url = validateMaterialUrl(rawUrl);
+
+    await prisma.bookingMaterial.create({
+      data: {
+        bookingId: booking.id,
+        uploaderId: session.user.id,
+        title,
+        url,
+        notes: notes || null,
+        kind,
+      },
+    });
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : "Could not share this material. Check the link and try again.",
+    };
+  }
+
+  revalidatePath("/mentee/meetings");
+  revalidatePath("/mentor/bookings");
+  return { ok: true };
+}
+
+export async function deleteBookingMaterial(
+  formData: FormData,
+): Promise<SendMessageResult> {
+  const session = await requireUser();
+  const id = str(formData, "id");
+  if (!id) return { ok: false, error: "Material ID required." };
+
+  await prisma.bookingMaterial.deleteMany({
+    where: { id, uploaderId: session.user.id },
+  });
+
+  revalidatePath("/mentee/meetings");
+  revalidatePath("/mentor/bookings");
+  return { ok: true };
 }

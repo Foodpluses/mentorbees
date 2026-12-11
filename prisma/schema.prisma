@@ -95,6 +95,7 @@ model User {
   contactMessages   ContactMessage[]
   bookingsAsMentee  Booking[]           @relation("BookingMentee")
   bookingsAsMentor  Booking[]           @relation("BookingMentor")
+  bookingMaterials  BookingMaterial[]
   mentorResources   MentorResource[]
   mentorPayouts     MentorPayout[]
   couponRedemptions CouponRedemption[]
@@ -325,12 +326,29 @@ model Booking {
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
 
-  mentee User    @relation("BookingMentee", fields: [menteeId], references: [id], onDelete: Cascade)
-  mentor User    @relation("BookingMentor", fields: [mentorId], references: [id], onDelete: Cascade)
-  review Review?
+  mentee    User              @relation("BookingMentee", fields: [menteeId], references: [id], onDelete: Cascade)
+  mentor    User              @relation("BookingMentor", fields: [mentorId], references: [id], onDelete: Cascade)
+  review    Review?
+  materials BookingMaterial[]
 
   @@index([mentorId, startsAt])
   @@index([menteeId, startsAt])
+}
+
+model BookingMaterial {
+  id         String   @id @default(cuid())
+  bookingId  String
+  uploaderId String
+  title      String
+  url        String?
+  notes      String?  @db.Text
+  kind       String   @default("link")
+  createdAt  DateTime @default(now())
+
+  booking  Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  uploader User    @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, createdAt])
 }
 
 model Conversation {

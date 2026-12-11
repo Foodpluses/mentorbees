@@ -135,18 +135,27 @@ export default async function MenteeMembershipPage({
                     Status: {subscription.status.replace(/_/g, " ")}
                   </p>
                 </div>
-                <div className="rounded-xl border border-white/12 bg-white/[0.06] px-5 py-3.5 text-right backdrop-blur-sm">
-                  <p className="text-[10.5px] uppercase tracking-[0.12em] text-white/60">
-                    Plan rate
-                  </p>
-                  <p className="mt-1 font-display text-3xl leading-none text-white tabular-nums">
-                    {subscription.plan.isFree
-                      ? "Free"
-                      : formatMoney(Number(subscription.plan.monthlyPrice))}
-                  </p>
-                  {!subscription.plan.isFree ? (
-                    <p className="mt-1 text-[11px] text-white/60">per month</p>
-                  ) : null}
+                <div className="flex flex-col items-stretch gap-3 sm:items-end">
+                  <div className="rounded-xl border border-white/12 bg-white/[0.06] px-5 py-3.5 text-right backdrop-blur-sm">
+                    <p className="text-[10.5px] uppercase tracking-[0.12em] text-white/60">
+                      Plan rate
+                    </p>
+                    <p className="mt-1 font-display text-3xl leading-none text-white tabular-nums">
+                      {subscription.plan.isFree
+                        ? "Free"
+                        : formatMoney(Number(subscription.plan.monthlyPrice))}
+                    </p>
+                    {!subscription.plan.isFree ? (
+                      <p className="mt-1 text-[11px] text-white/60">per month</p>
+                    ) : null}
+                  </div>
+                  <PlanUpgradeButton
+                    plans={modalPlans}
+                    currentPlanSlug={subscription.plan.slug}
+                    label="Change plan"
+                    variant="honey"
+                    className="w-full sm:w-auto"
+                  />
                 </div>
               </div>
             </div>

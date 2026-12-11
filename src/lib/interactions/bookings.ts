@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { getMenteeEntitlements } from "@/lib/plans/entitlements";
 import { assertNoContactSharing } from "@/lib/safety/contact-filter";
 
 function parseSlotDate(dateStr: string, timeStr: string) {
@@ -43,6 +44,14 @@ export async function createMenteeBooking(params: {
     select: { id: true },
   });
   if (!mentee) throw new Error("Mentee profile required.");
+
+  const entitlements = await getMenteeEntitlements(params.menteeId);
+  if (!entitlements.canBook) {
+    throw new Error(
+      entitlements.reason ||
+        "You’ve reached your plan’s monthly session limit. Upgrade your membership to book more sessions.",
+    );
+  }
 
   const startsAt = parseSlotDate(params.date, params.startTime);
   if (startsAt.getTime() < Date.now() + 30 * 60 * 1000) {

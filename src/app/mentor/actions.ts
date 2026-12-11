@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { BookingStatus } from "@prisma/client";
 import { auth } from "@/lib/auth";
+import { getOrCreateConversation } from "@/lib/interactions/chat";
 import { prisma } from "@/lib/prisma";
 
 async function requireMentor() {
@@ -44,14 +45,58 @@ export async function updateBookingStatus(formData: FormData) {
     where: { id },
     data: {
       status,
-      ...(status === "ACCEPTED" && meetingUrl ? { meetingUrl } : {}),
+      ...(meetingUrl ? { meetingUrl } : {}),
     },
   });
+
+  // Post a clean status update into the mentoring chat thread so the mentee is notified
+  try {
+    const conversation = await getOrCreateConversation({
+      menteeId: booking.menteeId,
+      mentorId: booking.mentorId,
+    });
+    const when = booking.startsAt.toLocaleString("en-GB", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    const note =
+      status === "ACCEPTED"
+        ? `Session confirmed: “${booking.title}” on ${when}.${meetingUrl ? " I’ve attached the meeting link on your Meetings page." : ""}`
+        : status === "COMPLETED"
+          ? `Marked “${booking.title}” as completed. You can review our session and shared materials anytime on your Meetings page.`
+          : status === "DECLINED"
+            ? `I couldn’t make the requested slot for “${booking.title}” (${when}). Feel free to pick another time from my weekly availability.`
+            : null;
+    if (note) {
+      await prisma.$transaction([
+        prisma.chatMessage.create({
+          data: {
+            conversationId: conversation.id,
+            senderId: session.user.id,
+            body: note,
+          },
+        }),
+        prisma.conversation.update({
+          where: { id: conversation.id },
+          data: { lastMessageAt: new Date() },
+        }),
+      ]);
+    }
+  } catch {
+    // non-fatal if chat notice fails
+  }
+
   revalidatePath("/mentor");
   revalidatePath("/mentor/bookings");
   revalidatePath("/mentor/calendar");
   revalidatePath("/mentor/mentees");
+  revalidatePath("/mentee");
   revalidatePath("/mentee/meetings");
+  revalidatePath("/mentee/messages");
+  revalidatePath("/mentor/messages");
 }
 
 export async function addAvailabilitySlot(formData: FormData) {

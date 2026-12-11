@@ -53,9 +53,11 @@ export function Button({
       {...props}
     >
       {loading ? (
-        <Loader2 size={15} className="animate-spin" aria-hidden />
+        <Loader2 size={15} className="shrink-0 animate-spin" aria-hidden />
       ) : null}
-      <span>{loading ? loadingText || children : children}</span>
+      <span className="inline-flex items-center gap-2 whitespace-nowrap">
+        {loading ? loadingText || children : children}
+      </span>
     </button>
   );
 }

@@ -30,11 +30,13 @@ export function PlanUpgradeButton({
   currentPlanSlug,
   label = "Upgrade plan",
   variant = "primary",
+  className,
 }: {
   plans: ModalPlan[];
   currentPlanSlug?: string | null;
   label?: string;
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "honey";
+  className?: string;
 }) {
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -96,7 +98,10 @@ export function PlanUpgradeButton({
         className={cn(
           variant === "primary"
             ? "btn-primary text-[12.5px]"
-            : "btn-secondary text-[12.5px]",
+            : variant === "honey"
+              ? "btn-honey !h-10 !px-5 whitespace-nowrap text-[13px]"
+              : "btn-secondary text-[12.5px]",
+          className,
         )}
         style={variant === "primary" ? { color: "#ffffff" } : undefined}
       >

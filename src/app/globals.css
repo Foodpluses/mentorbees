@@ -1,6 +1,10 @@
 @import "tailwindcss";
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
   a[href],
@@ -420,6 +424,24 @@ a:not([class*="text-"]):not([class*="btn-"]) {
 
 .btn-honey:active {
   transform: scale(0.985);
+}
+
+/* Highlight target booking card when jumped to from top CTA */
+@keyframes mb-target-glow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(212, 160, 23, 0.55);
+  }
+  45% {
+    box-shadow: 0 0 0 6px rgba(212, 160, 23, 0.28), 0 18px 40px -12px rgba(212, 160, 23, 0.25);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(212, 160, 23, 0);
+  }
+}
+
+#book-session:target > .mb-tray {
+  animation: mb-target-glow 1.35s cubic-bezier(0.22, 1, 0.36, 1);
+  border-color: rgba(212, 160, 23, 0.55);
 }
 
 .input-field,

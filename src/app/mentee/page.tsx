@@ -15,6 +15,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatMoney } from "@/lib/utils";
 import { PlanUpgradeButton } from "@/components/billing/PlanUpgradeModal";
+import { UpcomingSessionAlert } from "@/components/portal/UpcomingSessionAlert";
 import { PageHeader, Panel, StatusPill, Tray } from "@/components/ui/Surface";
 
 export const dynamic = "force-dynamic";
@@ -80,6 +81,7 @@ export default async function MenteeDashboardPage() {
     openPosts,
     companyCount,
     upcomingMeetings,
+    nextBooking,
     activePlans,
   ] = await Promise.all([
       prisma.user.findUnique({
@@ -104,6 +106,17 @@ export default async function MenteeDashboardPage() {
           status: { in: ["PENDING", "ACCEPTED"] },
           startsAt: { gte: new Date() },
         },
+      }),
+      prisma.booking.findFirst({
+        where: {
+          menteeId: session.user.id,
+          status: { in: ["PENDING", "ACCEPTED"] },
+          endsAt: { gte: new Date() },
+        },
+        include: {
+          mentor: { select: { firstName: true, lastName: true } },
+        },
+        orderBy: { startsAt: "asc" },
       }),
       prisma.plan.findMany({
         where: { isActive: true },
@@ -180,6 +193,21 @@ export default async function MenteeDashboardPage() {
           </>
         }
       />
+
+      {nextBooking ? (
+        <UpcomingSessionAlert
+          portal="mentee"
+          session={{
+            id: nextBooking.id,
+            title: nextBooking.title,
+            peerName: `${nextBooking.mentor.firstName} ${nextBooking.mentor.lastName}`,
+            startsAt: nextBooking.startsAt,
+            endsAt: nextBooking.endsAt,
+            status: nextBooking.status,
+            meetingUrl: nextBooking.meetingUrl,
+          }}
+        />
+      ) : null}
 
       {/* Signature dark hero card inside warm tray with hairline stats strip */}
       <Tray

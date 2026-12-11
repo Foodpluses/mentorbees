@@ -11,6 +11,7 @@ import {
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatMoney } from "@/lib/utils";
+import { UpcomingSessionAlert } from "@/components/portal/UpcomingSessionAlert";
 import {
   EmptyPanel,
   MetricTile,
@@ -89,6 +90,21 @@ export default async function MentorDashboardPage() {
           </>
         }
       />
+
+      {upcoming[0] ? (
+        <UpcomingSessionAlert
+          portal="mentor"
+          session={{
+            id: upcoming[0].id,
+            title: upcoming[0].title,
+            peerName: `${upcoming[0].mentee.firstName} ${upcoming[0].mentee.lastName}`,
+            startsAt: upcoming[0].startsAt,
+            endsAt: upcoming[0].endsAt,
+            status: upcoming[0].status,
+            meetingUrl: upcoming[0].meetingUrl,
+          }}
+        />
+      ) : null}
 
       <Tray
         delay={40}
