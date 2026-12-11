@@ -48,7 +48,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
     items: [
       { href: "/admin/programs", label: "Programs", icon: BookOpen },
       { href: "/admin/companies", label: "Companies", icon: Building2 },
-      { href: "/admin/taxonomies", label: "Taxonomies", icon: Tags },
+      { href: "/admin/taxonomies", label: "Skills & tags", icon: Tags },
       { href: "/admin/posts", label: "Posts", icon: Briefcase },
     ],
   },

@@ -407,13 +407,22 @@ export async function deleteInterviewQuestion(formData: FormData) {
 export async function createTaxonomyItem(formData: FormData) {
   await requireAdmin();
   const kind = str(formData, "kind");
-  const name = str(formData, "name");
-  if (!name) return;
-  if (kind === "skill") await prisma.skill.create({ data: { name } });
-  if (kind === "technology") await prisma.technology.create({ data: { name } });
-  if (kind === "industry") await prisma.industry.create({ data: { name } });
+  const raw = str(formData, "name");
+  const names = Array.from(
+    new Set(
+      raw
+        .split(/[,\n]/)
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
+  );
+  if (names.length === 0) return;
+  const data = names.map((name) => ({ name }));
+  if (kind === "skill") await prisma.skill.createMany({ data, skipDuplicates: true });
+  if (kind === "technology") await prisma.technology.createMany({ data, skipDuplicates: true });
+  if (kind === "industry") await prisma.industry.createMany({ data, skipDuplicates: true });
   if (kind === "certification") {
-    await prisma.certification.create({ data: { name } });
+    await prisma.certification.createMany({ data, skipDuplicates: true });
   }
   finish(["/admin/taxonomies", "/register"], `/admin/taxonomies?tab=${kind}`);
 }

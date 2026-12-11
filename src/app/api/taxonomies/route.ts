@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const [skills, technologies, industries, certifications] = await Promise.all([
     prisma.skill.findMany({ orderBy: { name: "asc" } }),

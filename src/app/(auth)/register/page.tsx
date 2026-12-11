@@ -47,8 +47,22 @@ function RegisterInner() {
   const router = useRouter();
   const params = useSearchParams();
   const toast = useToast();
-  const initialRole = (params.get("role") as "mentee" | "mentor" | null) || null;
-  const [role, setRole] = useState<"mentee" | "mentor" | null>(initialRole);
+  const roleParam = params.get("role");
+  const role: "mentee" | "mentor" | null =
+    roleParam === "mentee" || roleParam === "mentor" ? roleParam : null;
+
+  function selectRole(nextRole: "mentee" | "mentor", mode: "push" | "replace" = "push") {
+    const next = new URLSearchParams(params.toString());
+    next.set("role", nextRole);
+    setError(null);
+    setFieldErrors({});
+    const href = `/register?${next.toString()}`;
+    if (mode === "replace") {
+      router.replace(href);
+    } else {
+      router.push(href);
+    }
+  }
   const [tax, setTax] = useState<Taxonomy | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -352,7 +366,7 @@ function RegisterInner() {
           <div className="grid gap-3 sm:grid-cols-2">
             <button
               type="button"
-              onClick={() => setRole("mentee")}
+              onClick={() => selectRole("mentee", "push")}
               className="group overflow-hidden rounded-2xl border border-line bg-white text-left transition hover:border-navy/30 hover:shadow-[var(--shadow-soft)]"
             >
               <div className="border-b border-line/80 bg-[#f7f8fa] p-3">
@@ -370,7 +384,7 @@ function RegisterInner() {
             </button>
             <button
               type="button"
-              onClick={() => setRole("mentor")}
+              onClick={() => selectRole("mentor", "push")}
               className="group overflow-hidden rounded-2xl border border-line bg-white text-left transition hover:border-navy/30 hover:shadow-[var(--shadow-soft)]"
             >
               <div className="border-b border-line/80 bg-[#f7f8fa] p-3">
@@ -491,110 +505,150 @@ function RegisterInner() {
         </div>
         <button
           type="button"
-          onClick={() => setRole(null)}
+          onClick={() =>
+            selectRole(role === "mentor" ? "mentee" : "mentor", "replace")
+          }
           className="rounded-full border border-line bg-white px-3 py-1.5 text-[13px] font-medium text-ink-soft transition hover:text-navy sm:px-3.5 sm:py-2 sm:text-sm"
         >
-          Change type
+          {role === "mentor" ? "Switch to mentee" : "Switch to mentor"}
         </button>
       </div>
 
-      <form onSubmit={onSubmit} noValidate className="px-4 py-6 sm:px-6 sm:py-8 md:px-8">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="label-field">First Name *</label>
-            <input
-              name="firstName"
-              className={cn("input-field", fieldErrors.firstName && "border-danger/50")}
-              placeholder="First Name"
-            />
-            <FieldError message={fieldErrors.firstName} />
+      <form onSubmit={onSubmit} noValidate className="space-y-6 px-4 py-6 sm:px-6 sm:py-8 md:px-8">
+        {/* Section 1: Account & security */}
+        <section className="rounded-2xl border border-[#ece9e3] bg-[#faf9f7]/70 p-4 sm:p-5">
+          <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#ece9e3] pb-3">
+            <div>
+              <h2 className="text-[13.5px] font-semibold text-navy">
+                Account & security
+              </h2>
+              <p className="text-[12px] text-muted">
+                Your basic details and login credentials.
+              </p>
+            </div>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+              01
+            </span>
           </div>
-          <div>
-            <label className="label-field">Last Name *</label>
-            <input
-              name="lastName"
-              className={cn("input-field", fieldErrors.lastName && "border-danger/50")}
-              placeholder="Last Name"
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="label-field">First Name *</label>
+              <input
+                name="firstName"
+                className={cn("input-field", fieldErrors.firstName && "border-danger/50")}
+                placeholder="First Name"
+              />
+              <FieldError message={fieldErrors.firstName} />
+            </div>
+            <div>
+              <label className="label-field">Last Name *</label>
+              <input
+                name="lastName"
+                className={cn("input-field", fieldErrors.lastName && "border-danger/50")}
+                placeholder="Last Name"
+              />
+              <FieldError message={fieldErrors.lastName} />
+            </div>
+            <div>
+              <label className="label-field">Email *</label>
+              <input
+                name="email"
+                type="email"
+                className={cn("input-field", fieldErrors.email && "border-danger/50")}
+                placeholder="you@example.com"
+              />
+              <FieldError message={fieldErrors.email} />
+            </div>
+            <div>
+              <label className="label-field">Mobile Number *</label>
+              <input
+                name="mobile"
+                className={cn("input-field", fieldErrors.mobile && "border-danger/50")}
+                placeholder="+44 7700 900000"
+              />
+              <FieldError message={fieldErrors.mobile} />
+            </div>
+            <PasswordField
+              name="password"
+              label="Password"
+              placeholder="Create a password"
+              value={passwordValue}
+              onChange={setPasswordValue}
+              error={fieldErrors.password}
             />
-            <FieldError message={fieldErrors.lastName} />
-          </div>
-          <div>
-            <label className="label-field">Email *</label>
-            <input
-              name="email"
-              type="email"
-              className={cn("input-field", fieldErrors.email && "border-danger/50")}
-              placeholder="Email"
+            <PasswordField
+              name="confirmPassword"
+              label="Confirm password"
+              placeholder="Repeat password"
+              autoComplete="new-password"
+              value={confirmValue}
+              onChange={setConfirmValue}
+              error={fieldErrors.confirmPassword}
             />
-            <FieldError message={fieldErrors.email} />
           </div>
-          <div>
-            <label className="label-field">Mobile Number *</label>
-            <input
-              name="mobile"
-              className={cn("input-field", fieldErrors.mobile && "border-danger/50")}
-              placeholder="Mobile Number"
-            />
-            <FieldError message={fieldErrors.mobile} />
-          </div>
-          <PasswordField
-            name="password"
-            label="Password"
-            placeholder="Password"
-            value={passwordValue}
-            onChange={setPasswordValue}
-            error={fieldErrors.password}
-          />
-          <PasswordField
-            name="confirmPassword"
-            label="Confirm password"
-            placeholder="Confirm password"
-            autoComplete="new-password"
-            value={confirmValue}
-            onChange={setConfirmValue}
-            error={fieldErrors.confirmPassword}
-          />
-          <div>
-            <label className="label-field">Town / City *</label>
-            <input
-              name="townCity"
-              className={cn("input-field", fieldErrors.townCity && "border-danger/50")}
-              placeholder="Town/city"
-            />
-            <FieldError message={fieldErrors.townCity} />
-          </div>
+        </section>
 
-          <div>
-            <ChipMultiSelect
-              label="Skills"
-              hint="Tap to select one or more"
-              options={tax?.skills || []}
-              value={skillIds}
-              onChange={(ids) => {
-                setSkillIds(ids);
-                setFieldErrors((prev) => ({ ...prev, skills: "" }));
-              }}
-              required
-            />
-            <FieldError message={fieldErrors.skills} />
+        {/* Section 2: Location & preferences */}
+        <section className="rounded-2xl border border-[#ece9e3] bg-[#faf9f7]/70 p-4 sm:p-5">
+          <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#ece9e3] pb-3">
+            <div>
+              <h2 className="text-[13.5px] font-semibold text-navy">
+                Location & preferences
+              </h2>
+              <p className="text-[12px] text-muted">
+                Used for time zone alignment and pricing display.
+              </p>
+            </div>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+              02
+            </span>
           </div>
-          <div>
-            <ChipMultiSelect
-              label="Technologies"
-              hint="Tools and platforms you use"
-              options={tax?.technologies || []}
-              value={technologyIds}
-              onChange={(ids) => {
-                setTechnologyIds(ids);
-                setFieldErrors((prev) => ({ ...prev, technologies: "" }));
-              }}
-              required
-            />
-            <FieldError message={fieldErrors.technologies} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="label-field">Town / City *</label>
+              <input
+                name="townCity"
+                className={cn("input-field", fieldErrors.townCity && "border-danger/50")}
+                placeholder="e.g. London"
+              />
+              <FieldError message={fieldErrors.townCity} />
+            </div>
+            <div>
+              <label className="label-field">
+                Zip / Postal Code{role === "mentee" ? " *" : ""}
+              </label>
+              <input
+                name="postalCode"
+                className={cn(
+                  "input-field",
+                  fieldErrors.postalCode && "border-danger/50",
+                )}
+                placeholder="Postal code"
+              />
+              <FieldError message={fieldErrors.postalCode} />
+            </div>
+            <CountrySelect required defaultValue="United Kingdom" />
+            <CurrencySelect defaultValue="GBP" />
           </div>
+        </section>
 
-          {role === "mentor" && (
-            <>
+        {/* Section 3 (Mentor only): Experience & rate */}
+        {role === "mentor" && (
+          <section className="rounded-2xl border border-[#ece9e3] bg-[#faf9f7]/70 p-4 sm:p-5">
+            <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#ece9e3] pb-3">
+              <div>
+                <h2 className="text-[13.5px] font-semibold text-navy">
+                  Experience & availability
+                </h2>
+                <p className="text-[12px] text-muted">
+                  Shown on your public mentor profile.
+                </p>
+              </div>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+                03
+              </span>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="label-field">Company worked *</label>
                 <input
@@ -603,7 +657,7 @@ function RegisterInner() {
                     "input-field",
                     fieldErrors.companyWorked && "border-danger/50",
                   )}
-                  placeholder="Company"
+                  placeholder="e.g. Stripe, Barclays"
                 />
                 <FieldError message={fieldErrors.companyWorked} />
               </div>
@@ -615,32 +669,10 @@ function RegisterInner() {
                     "input-field",
                     fieldErrors.availability && "border-danger/50",
                   )}
-                  placeholder="e.g. 8am – 5pm"
+                  placeholder="e.g. Weekdays 6pm – 9pm"
                 />
                 <FieldError message={fieldErrors.availability} />
               </div>
-              <ChipMultiSelect
-                label="Industries"
-                hint="Where you’ve worked"
-                options={tax?.industries || []}
-                value={industryIds}
-                onChange={setIndustryIds}
-                required
-              />
-              {fieldErrors.industries ? (
-                <FieldError message={fieldErrors.industries} />
-              ) : null}
-              <ChipMultiSelect
-                label="Certifications"
-                hint="Select all that apply"
-                options={tax?.certifications || []}
-                value={certificationIds}
-                onChange={setCertificationIds}
-                required
-              />
-              {fieldErrors.certifications ? (
-                <FieldError message={fieldErrors.certifications} />
-              ) : null}
               <div>
                 <label className="label-field">Years of experience *</label>
                 <input
@@ -651,7 +683,7 @@ function RegisterInner() {
                     "input-field",
                     fieldErrors.yearsExperience && "border-danger/50",
                   )}
-                  placeholder="Years"
+                  placeholder="e.g. 8"
                 />
                 <FieldError message={fieldErrors.yearsExperience} />
               </div>
@@ -666,46 +698,133 @@ function RegisterInner() {
                     "input-field",
                     fieldErrors.hourlyRate && "border-danger/50",
                   )}
-                  placeholder="Rate"
+                  placeholder="e.g. 100"
                 />
                 <FieldError message={fieldErrors.hourlyRate} />
               </div>
-            </>
-          )}
+            </div>
+          </section>
+        )}
 
-          <div>
-            <label className="label-field">
-              Zip / Postal Code{role === "mentee" ? " *" : ""}
-            </label>
-            <input
-              name="postalCode"
-              className={cn(
-                "input-field",
-                fieldErrors.postalCode && "border-danger/50",
-              )}
-              placeholder="Postal code"
-            />
-            <FieldError message={fieldErrors.postalCode} />
+        {/* Expertise & focus — full-width chip selectors */}
+        <section className="rounded-2xl border border-[#ece9e3] bg-[#faf9f7]/70 p-4 sm:p-5">
+          <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#ece9e3] pb-3">
+            <div>
+              <h2 className="text-[13.5px] font-semibold text-navy">
+                Expertise & focus
+              </h2>
+              <p className="text-[12px] text-muted">
+                Helps us match you with the right {role === "mentor" ? "mentees" : "mentors"}.
+              </p>
+            </div>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+              {role === "mentor" ? "04" : "03"}
+            </span>
           </div>
-          <CountrySelect required defaultValue="United Kingdom" />
-          <CurrencySelect defaultValue="GBP" />
-        </div>
 
-        <p className="mt-5 text-xs leading-relaxed text-muted">
-          Your email and phone number will not be visible to members. Free plan
-          will auto-renew to Medium membership unless cancelled. By proceeding,
-          you agree to the Terms of Service and Privacy Policy.
-        </p>
-        {error && <p className="mt-3 text-sm text-danger">{error}</p>}
-        <Button
-          type="submit"
-          loading={loading}
-          loadingText="Sending code…"
-          className="mt-6 w-full sm:w-auto"
-        >
-          Continue
-        </Button>
-        <p className="mt-6 text-center text-sm text-ink-soft sm:text-left">
+          <div className="space-y-5">
+            <div>
+              <ChipMultiSelect
+                label="Skills"
+                hint="Tap to select one or more"
+                options={tax?.skills || []}
+                value={skillIds}
+                onChange={(ids) => {
+                  setSkillIds(ids);
+                  setFieldErrors((prev) => ({ ...prev, skills: "" }));
+                }}
+                required
+              />
+              <FieldError message={fieldErrors.skills} />
+            </div>
+
+            <div>
+              <ChipMultiSelect
+                label="Technologies"
+                hint="Tools and platforms you use"
+                options={tax?.technologies || []}
+                value={technologyIds}
+                onChange={(ids) => {
+                  setTechnologyIds(ids);
+                  setFieldErrors((prev) => ({ ...prev, technologies: "" }));
+                }}
+                required
+              />
+              <FieldError message={fieldErrors.technologies} />
+            </div>
+
+            {role === "mentor" && (
+              <>
+                <div>
+                  <ChipMultiSelect
+                    label="Industries"
+                    hint="Where you’ve worked"
+                    options={tax?.industries || []}
+                    value={industryIds}
+                    onChange={(ids) => {
+                      setIndustryIds(ids);
+                      setFieldErrors((prev) => ({ ...prev, industries: "" }));
+                    }}
+                    required
+                  />
+                  <FieldError message={fieldErrors.industries} />
+                </div>
+
+                <div>
+                  <ChipMultiSelect
+                    label="Certifications"
+                    hint="Select all that apply"
+                    options={tax?.certifications || []}
+                    value={certificationIds}
+                    onChange={(ids) => {
+                      setCertificationIds(ids);
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        certifications: "",
+                      }));
+                    }}
+                    required
+                  />
+                  <FieldError message={fieldErrors.certifications} />
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+
+        <div className="flex flex-col gap-4 border-t border-[#ece9e3] pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="max-w-lg text-xs leading-relaxed text-muted">
+            Your email address and phone number will not be visible to members.
+            Free plan will auto-renew to Medium membership unless cancelled. By
+            proceeding, you agree to the{" "}
+            <Link
+              href="/terms"
+              target="_blank"
+              className="font-semibold text-navy underline decoration-navy/30 underline-offset-2 transition hover:decoration-navy"
+            >
+              Terms of Service
+            </Link>{" "}
+            and{" "}
+            <Link
+              href="/privacy"
+              target="_blank"
+              className="font-semibold text-navy underline decoration-navy/30 underline-offset-2 transition hover:decoration-navy"
+            >
+              Privacy Policy
+            </Link>
+            .
+          </p>
+          <Button
+            type="submit"
+            loading={loading}
+            loadingText="Sending code…"
+            className="w-full shrink-0 sm:w-auto sm:px-8"
+          >
+            Continue
+          </Button>
+        </div>
+        {error && <p className="text-sm text-danger">{error}</p>}
+        <p className="text-center text-sm text-ink-soft sm:text-left">
           Already have an account?{" "}
           <Link href="/login" className="font-semibold text-navy">
             Login

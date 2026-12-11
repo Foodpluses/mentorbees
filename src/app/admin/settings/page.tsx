@@ -3,6 +3,7 @@ import {
   ArrowUpRight,
   Building2,
   CreditCard,
+  FileText,
   Image as ImageIcon,
   Mail,
   Settings2,
@@ -49,9 +50,15 @@ const hubs = [
   },
   {
     href: "/admin/taxonomies",
-    title: "Skills & taxonomies",
+    title: "Skills & tags",
     description: "Skills, technologies, industries, and certifications.",
     icon: Tags,
+  },
+  {
+    href: "/admin/settings/legal",
+    title: "Terms & Privacy",
+    description: "Edit Terms of Service and Privacy Policy shown on signup.",
+    icon: FileText,
   },
 ];
 
