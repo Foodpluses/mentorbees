@@ -29,6 +29,15 @@ const schema = z.object({
   certificationIds: z.array(z.string()).optional(),
   companyWorked: z.string().optional(),
   availability: z.string().optional(),
+  availabilitySlots: z
+    .array(
+      z.object({
+        weekday: z.number().int().min(0).max(6),
+        startTime: z.string().min(4).max(5),
+        endTime: z.string().min(4).max(5),
+      }),
+    )
+    .optional(),
   yearsExperience: z.number().optional(),
   hourlyRate: z.number().optional(),
   plan: z.string().optional(),
@@ -103,7 +112,7 @@ export async function POST(req: Request) {
         });
       }
     } else {
-      await prisma.mentorProfile.create({
+      const createdMentor = await prisma.mentorProfile.create({
         data: {
           userId: user.id,
           companyWorked: body.companyWorked,
@@ -124,6 +133,18 @@ export async function POST(req: Request) {
           },
         },
       });
+
+      if (body.availabilitySlots && body.availabilitySlots.length > 0) {
+        await prisma.mentorAvailability.createMany({
+          data: body.availabilitySlots.map((slot) => ({
+            mentorProfileId: createdMentor.id,
+            weekday: slot.weekday,
+            startTime: slot.startTime,
+            endTime: slot.endTime,
+          })),
+          skipDuplicates: true,
+        });
+      }
 
       // Mentors also get a mentee desk so they can switch workspaces.
       await prisma.menteeProfile.create({

@@ -14,6 +14,10 @@ import {
   OtpMailScene,
 } from "@/components/illustrations/AuthScenes";
 import { ChipMultiSelect } from "@/components/ui/ChipMultiSelect";
+import {
+  MentorExperienceSection,
+  type AvailabilitySlotInput,
+} from "@/components/auth/MentorExperienceSection";
 import { CountrySelect, CurrencySelect } from "@/components/ui/LocaleSelects";
 import { OtpInput } from "@/components/ui/OtpInput";
 import { PasswordField } from "@/components/ui/PasswordField";
@@ -71,6 +75,7 @@ function RegisterInner() {
   const [technologyIds, setTechnologyIds] = useState<string[]>([]);
   const [industryIds, setIndustryIds] = useState<string[]>([]);
   const [certificationIds, setCertificationIds] = useState<string[]>([]);
+  const [availabilitySlots, setAvailabilitySlots] = useState<AvailabilitySlotInput[]>([]);
   const [passwordValue, setPasswordValue] = useState("");
   const [confirmValue, setConfirmValue] = useState("");
   const [pendingPayload, setPendingPayload] = useState<Record<
@@ -271,6 +276,7 @@ function RegisterInner() {
       certificationIds,
       companyWorked,
       availability,
+      availabilitySlots,
       yearsExperience: Number(yearsExperience || 0),
       hourlyRate: Number(hourlyRate || 0),
       plan: String(form.get("plan") || params.get("plan") || "freemium"),
@@ -632,78 +638,15 @@ function RegisterInner() {
           </div>
         </section>
 
-        {/* Section 3 (Mentor only): Experience & rate */}
+        {/* Section 3 (Mentor only): Experience & availability */}
         {role === "mentor" && (
-          <section className="rounded-2xl border border-[#ece9e3] bg-[#faf9f7]/70 p-4 sm:p-5">
-            <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#ece9e3] pb-3">
-              <div>
-                <h2 className="text-[13.5px] font-semibold text-navy">
-                  Experience & availability
-                </h2>
-                <p className="text-[12px] text-muted">
-                  Shown on your public mentor profile.
-                </p>
-              </div>
-              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-                03
-              </span>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="label-field">Company worked *</label>
-                <input
-                  name="companyWorked"
-                  className={cn(
-                    "input-field",
-                    fieldErrors.companyWorked && "border-danger/50",
-                  )}
-                  placeholder="e.g. Stripe, Barclays"
-                />
-                <FieldError message={fieldErrors.companyWorked} />
-              </div>
-              <div>
-                <label className="label-field">Availability *</label>
-                <input
-                  name="availability"
-                  className={cn(
-                    "input-field",
-                    fieldErrors.availability && "border-danger/50",
-                  )}
-                  placeholder="e.g. Weekdays 6pm – 9pm"
-                />
-                <FieldError message={fieldErrors.availability} />
-              </div>
-              <div>
-                <label className="label-field">Years of experience *</label>
-                <input
-                  name="yearsExperience"
-                  type="number"
-                  min={0}
-                  className={cn(
-                    "input-field",
-                    fieldErrors.yearsExperience && "border-danger/50",
-                  )}
-                  placeholder="e.g. 8"
-                />
-                <FieldError message={fieldErrors.yearsExperience} />
-              </div>
-              <div>
-                <label className="label-field">Hourly rate *</label>
-                <input
-                  name="hourlyRate"
-                  type="number"
-                  min={1}
-                  step="0.01"
-                  className={cn(
-                    "input-field",
-                    fieldErrors.hourlyRate && "border-danger/50",
-                  )}
-                  placeholder="e.g. 100"
-                />
-                <FieldError message={fieldErrors.hourlyRate} />
-              </div>
-            </div>
-          </section>
+          <MentorExperienceSection
+            fieldErrors={fieldErrors}
+            onClearError={(field) =>
+              setFieldErrors((prev) => ({ ...prev, [field]: "" }))
+            }
+            onSlotsChange={setAvailabilitySlots}
+          />
         )}
 
         {/* Expertise & focus — full-width chip selectors */}
