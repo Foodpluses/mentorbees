@@ -99,7 +99,7 @@ export function MentorExperienceSection({
             Experience &amp; availability
           </h2>
           <p className="text-[12px] text-muted">
-            Your background, hourly rate, and weekly mentoring hours.
+            About you, background, hourly rate, and weekly mentoring hours.
           </p>
         </div>
         <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
@@ -108,6 +108,41 @@ export function MentorExperienceSection({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <label className="label-field">Role / designation *</label>
+          <input
+            name="designation"
+            onChange={() => onClearError("designation")}
+            className={cn(
+              "input-field",
+              fieldErrors.designation && "border-danger/50",
+            )}
+            placeholder="e.g. Senior Software Engineer"
+          />
+          {fieldErrors.designation ? (
+            <p className="mt-1.5 text-[12px] text-danger">
+              {fieldErrors.designation}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="sm:col-span-2">
+          <label className="label-field">About you *</label>
+          <textarea
+            name="bio"
+            rows={4}
+            onChange={() => onClearError("bio")}
+            className={cn(
+              "input-field !h-auto py-3 leading-relaxed",
+              fieldErrors.bio && "border-danger/50",
+            )}
+            placeholder="Shown on your public mentor card — experience, strengths, and how you help mentees."
+          />
+          {fieldErrors.bio ? (
+            <p className="mt-1.5 text-[12px] text-danger">{fieldErrors.bio}</p>
+          ) : null}
+        </div>
+
         <div className="sm:col-span-2">
           <label className="label-field">Company worked *</label>
           <input

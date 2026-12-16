@@ -27,6 +27,8 @@ const schema = z.object({
   technologyIds: z.array(z.string()).min(1),
   industryIds: z.array(z.string()).optional(),
   certificationIds: z.array(z.string()).optional(),
+  designation: z.string().optional(),
+  bio: z.string().optional(),
   companyWorked: z.string().optional(),
   availability: z.string().optional(),
   availabilitySlots: z
@@ -115,6 +117,8 @@ export async function POST(req: Request) {
       const createdMentor = await prisma.mentorProfile.create({
         data: {
           userId: user.id,
+          designation: body.designation?.trim() || null,
+          bio: body.bio?.trim() || null,
           companyWorked: body.companyWorked,
           availability: body.availability,
           yearsExperience: body.yearsExperience || 0,

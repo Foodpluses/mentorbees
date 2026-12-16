@@ -180,7 +180,7 @@ export function MentorProfileForm({
               className="input-field"
             />
           </Field>
-          <Field label="Bio" className="sm:col-span-2">
+          <Field label="About you" className="sm:col-span-2">
             <textarea
               name="bio"
               rows={4}

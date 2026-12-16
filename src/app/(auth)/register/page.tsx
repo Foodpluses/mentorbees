@@ -193,6 +193,8 @@ function RegisterInner() {
     const townCity = String(form.get("townCity") || "");
     const postalCode = String(form.get("postalCode") || "");
     const country = String(form.get("country") || "");
+    const designation = String(form.get("designation") || "");
+    const bio = String(form.get("bio") || "");
     const companyWorked = String(form.get("companyWorked") || "");
     const availability = String(form.get("availability") || "");
     const yearsExperience = String(form.get("yearsExperience") || "");
@@ -222,6 +224,13 @@ function RegisterInner() {
     }
     if (role === "mentor") {
       checks.push(
+        ["designation", required(designation, "Role / designation")],
+        [
+          "bio",
+          bio.trim().length < 40
+            ? "Write a short About (at least 40 characters)."
+            : null,
+        ],
         ["companyWorked", required(companyWorked, "Company worked")],
         ["availability", required(availability, "Availability")],
         [
@@ -274,6 +283,8 @@ function RegisterInner() {
       technologyIds,
       industryIds,
       certificationIds,
+      designation,
+      bio,
       companyWorked,
       availability,
       availabilitySlots,
