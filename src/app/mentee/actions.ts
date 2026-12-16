@@ -6,6 +6,11 @@ import { JobPostStatus } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { assertNoContactSharing } from "@/lib/safety/contact-filter";
+import { saveUploadedFiles } from "@/lib/uploads";
+
+export type CreateJobPostResult =
+  | { ok: true }
+  | { ok: false; error: string };
 
 async function requireMentee() {
   const session = await auth();
@@ -23,32 +28,90 @@ function str(form: FormData, key: string) {
   return String(form.get(key) || "").trim();
 }
 
-export async function createMenteeJobPost(formData: FormData) {
+export async function createMenteeJobPost(
+  formData: FormData,
+): Promise<CreateJobPostResult> {
   const session = await requireMentee();
   const title = str(formData, "title");
   const description = str(formData, "description");
+  const duration = str(formData, "duration") || null;
   const industryId = str(formData, "industryId");
   const skillId = str(formData, "skillId");
+  const technologyIds = formData
+    .getAll("technologyIds")
+    .map(String)
+    .filter(Boolean);
 
   if (!title || !description) {
-    throw new Error("Title and description are required");
+    return { ok: false, error: "Subject title and description are required." };
   }
-  assertNoContactSharing(`${title}\n${description}`);
 
-  await prisma.jobPost.create({
-    data: {
-      title,
-      description,
-      postedById: session.user.id,
-      status: "OPEN",
-      industries: industryId ? { connect: [{ id: industryId }] } : undefined,
-      skills: skillId ? { connect: [{ id: skillId }] } : undefined,
-    },
-  });
+  try {
+    assertNoContactSharing(`${title}\n${description}`);
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : "Remove contact details before publishing.",
+    };
+  }
+
+  const rawFiles = formData.getAll("attachments");
+  const files = rawFiles.filter((f): f is File => f instanceof File && f.size > 0);
+  if (files.length > 5) {
+    return { ok: false, error: "You can attach up to 5 files." };
+  }
+
+  let attachments: Awaited<ReturnType<typeof saveUploadedFiles>> = [];
+  try {
+    attachments = await saveUploadedFiles(files, "jobs");
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Could not upload attachments.",
+    };
+  }
+
+  try {
+    await prisma.jobPost.create({
+      data: {
+        title,
+        description,
+        duration,
+        postedById: session.user.id,
+        status: "OPEN",
+        industries: industryId ? { connect: [{ id: industryId }] } : undefined,
+        skills: skillId ? { connect: [{ id: skillId }] } : undefined,
+        technologies:
+          technologyIds.length > 0
+            ? { connect: technologyIds.map((id) => ({ id })) }
+            : undefined,
+        attachments:
+          attachments.length > 0
+            ? {
+                create: attachments.map((a) => ({
+                  fileName: a.fileName,
+                  fileUrl: a.fileUrl,
+                  mimeType: a.mimeType,
+                  sizeBytes: a.sizeBytes,
+                })),
+              }
+            : undefined,
+      },
+    });
+  } catch {
+    return {
+      ok: false,
+      error: "Could not publish this request. Please try again.",
+    };
+  }
 
   revalidatePath("/mentee/posts");
   revalidatePath("/mentee");
-  redirect("/mentee/posts");
+  revalidatePath("/mentor/mentees");
+  redirect("/mentee/posts?created=1");
 }
 
 export async function updateMenteeJobStatus(formData: FormData) {

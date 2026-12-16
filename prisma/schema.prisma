@@ -475,16 +475,32 @@ model JobPost {
   id          String        @id @default(cuid())
   title       String
   description String        @db.Text
+  duration    String?
   status      JobPostStatus @default(OPEN)
   postedById  String
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  postedBy     User          @relation("PostedBy", fields: [postedById], references: [id], onDelete: Cascade)
+  postedBy     User            @relation("PostedBy", fields: [postedById], references: [id], onDelete: Cascade)
   industries   Industry[]
   skills       Skill[]
   technologies Technology[]
   interests    JobInterest[]
+  attachments  JobAttachment[]
+}
+
+model JobAttachment {
+  id        String   @id @default(cuid())
+  jobPostId String
+  fileName  String
+  fileUrl   String
+  mimeType  String
+  sizeBytes Int
+  createdAt DateTime @default(now())
+
+  jobPost JobPost @relation(fields: [jobPostId], references: [id], onDelete: Cascade)
+
+  @@index([jobPostId])
 }
 
 model Review {

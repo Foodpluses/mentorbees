@@ -4,9 +4,10 @@ import { NewPostForm } from "@/components/mentee/NewPostForm";
 export const dynamic = "force-dynamic";
 
 export default async function NewMenteePostPage() {
-  const [industries, skills] = await Promise.all([
+  const [industries, skills, technologies] = await Promise.all([
     prisma.industry.findMany({ orderBy: { name: "asc" } }),
-    prisma.skill.findMany({ orderBy: { name: "asc" }, take: 40 }),
+    prisma.skill.findMany({ orderBy: { name: "asc" }, take: 80 }),
+    prisma.technology.findMany({ orderBy: { name: "asc" } }),
   ]);
 
   return (
@@ -17,7 +18,11 @@ export default async function NewMenteePostPage() {
           Share a user story, assessment, or interview task you need help with.
         </p>
       </div>
-      <NewPostForm industries={industries} skills={skills} />
+      <NewPostForm
+        industries={industries}
+        skills={skills}
+        technologies={technologies}
+      />
     </div>
   );
 }

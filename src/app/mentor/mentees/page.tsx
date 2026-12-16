@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { expressJobInterest } from "@/app/interactions/actions";
 import { BooksScene } from "@/components/illustrations/LearningScenes";
+import { MentorJobsBoard, type MentorJobCard } from "@/components/mentor/MentorJobsBoard";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { contactPolicyCopy } from "@/lib/safety/contact-filter";
@@ -31,10 +31,21 @@ export default async function MentorMenteesPage() {
       where: { status: "OPEN" },
       include: {
         postedBy: { select: { id: true, firstName: true, lastName: true } },
-        skills: { take: 3 },
+        skills: { take: 4 },
+        technologies: { take: 6 },
+        industries: { take: 2 },
+        attachments: {
+          select: {
+            id: true,
+            fileName: true,
+            fileUrl: true,
+            mimeType: true,
+            sizeBytes: true,
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
-      take: 12,
+      take: 40,
     }),
     prisma.jobInterest.findMany({
       where: { mentorId: session.user.id },
@@ -45,6 +56,21 @@ export default async function MentorMenteesPage() {
   const interestByPost = new Map(
     myInterests.map((i) => [i.jobPostId, i.status] as const),
   );
+
+  const jobCards: MentorJobCard[] = openPosts.map((post) => ({
+    id: post.id,
+    title: post.title,
+    description: post.description,
+    duration: post.duration,
+    createdAt: post.createdAt.toISOString(),
+    postedBy: post.postedBy,
+    skills: post.skills.map((s) => ({ name: s.name })),
+    technologies: post.technologies.map((t) => ({ name: t.name })),
+    industries: post.industries.map((i) => ({ name: i.name })),
+    attachments: post.attachments,
+    interestStatus: interestByPost.get(post.id) || null,
+    isOwn: post.postedBy.id === session.user.id,
+  }));
 
   const byMentee = new Map<
     string,
@@ -113,54 +139,9 @@ export default async function MentorMenteesPage() {
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-display text-2xl text-navy">Open help requests</h2>
-          <Link href="/posts" className="text-[13px] font-semibold text-navy">
-            View board
-          </Link>
         </div>
         <p className="text-[12px] text-muted">{contactPolicyCopy()}</p>
-        <ul className="space-y-3">
-          {openPosts.map((post) => {
-            const existing = interestByPost.get(post.id);
-            return (
-              <li
-                key={post.id}
-                className="rounded-xl border border-line bg-white px-4 py-4"
-              >
-                <p className="font-medium text-navy">{post.title}</p>
-                <p className="mt-1 text-[13px] text-ink-soft">
-                  {post.postedBy.firstName} {post.postedBy.lastName}
-                  {post.skills.length
-                    ? ` · ${post.skills.map((s) => s.name).join(", ")}`
-                    : ""}
-                </p>
-                <p className="mt-2 line-clamp-2 text-sm text-ink-soft">
-                  {post.description}
-                </p>
-                {existing ? (
-                  <p className="mt-3 text-[12px] font-semibold text-honey-deep">
-                    Interest {existing.toLowerCase()}
-                  </p>
-                ) : post.postedBy.id === session.user.id ? null : (
-                  <form action={expressJobInterest} className="mt-3 space-y-2">
-                    <input type="hidden" name="jobPostId" value={post.id} />
-                    <input
-                      name="message"
-                      className="input-field"
-                      placeholder="Optional note (no phone/email)"
-                    />
-                    <button
-                      type="submit"
-                      className="inline-flex h-9 items-center rounded-md bg-navy px-3 text-[12px] font-semibold text-white"
-                      style={{ color: "#ffffff" }}
-                    >
-                      I’m interested
-                    </button>
-                  </form>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <MentorJobsBoard posts={jobCards} />
       </section>
     </div>
   );

@@ -26,6 +26,8 @@ export default async function MenteePostsPage() {
     include: {
       industries: true,
       skills: true,
+      technologies: true,
+      attachments: true,
       interests: {
         where: { status: { in: ["PENDING", "ACCEPTED"] } },
         include: {
@@ -47,7 +49,7 @@ export default async function MenteePostsPage() {
   return (
     <div className="space-y-6">
       <Suspense fallback={null}>
-        <ToastFromQuery flags={["updated"]} />
+        <ToastFromQuery flags={["updated", "created"]} />
       </Suspense>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -94,10 +96,33 @@ export default async function MenteePostsPage() {
                   </p>
                   <p className="mt-3 text-[12px] text-muted">
                     {[
+                      post.duration,
+                      ...post.technologies.map((t) => t.name),
                       ...post.industries.map((i) => i.name),
                       ...post.skills.map((s) => s.name),
-                    ].join(" · ") || "General"}
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "General"}
+                    {post.attachments.length
+                      ? ` · ${post.attachments.length} file${post.attachments.length === 1 ? "" : "s"}`
+                      : ""}
                   </p>
+                  {post.attachments.length > 0 ? (
+                    <ul className="mt-2 flex flex-wrap gap-2">
+                      {post.attachments.map((file) => (
+                        <li key={file.id}>
+                          <a
+                            href={file.fileUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex rounded-full border border-[#e4e1db] bg-[#faf9f7] px-2.5 py-1 text-[11.5px] font-medium text-navy hover:border-navy/30"
+                          >
+                            {file.fileName}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </div>
                 <form action={updateMenteeJobStatus} className="flex gap-2">
                   <input type="hidden" name="id" value={post.id} />
