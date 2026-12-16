@@ -15,6 +15,7 @@ export async function listMentorCardsForDirectory(
             lastName: true,
             townCity: true,
             country: true,
+            lastSeenAt: true,
             reviewsReceived: { select: { rating: true } },
             bookingsAsMentor: {
               where: { status: "COMPLETED" },
@@ -47,12 +48,17 @@ export async function listMentorCardsForDirectory(
   );
   const viewerTotalPrefs = viewerSkillIds.size + viewerTechIds.size;
 
+  const ONLINE_MS = 5 * 60 * 1000;
+  const now = Date.now();
+
   const mentors: MentorCardData[] = rawMentors.map((m) => {
     const reviews = m.user.reviewsReceived;
     const avgRating =
       reviews.length > 0
         ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
         : null;
+    const lastSeen = m.user.lastSeenAt?.getTime() ?? 0;
+    const isOnline = lastSeen > 0 && now - lastSeen < ONLINE_MS;
 
     let matchScore: number | null = null;
     if (viewerTotalPrefs > 0) {
@@ -95,6 +101,7 @@ export async function listMentorCardsForDirectory(
       completedSessions: m.user.bookingsAsMentor.length,
       weekdays,
       matchScore,
+      isOnline,
     };
   });
 

@@ -14,6 +14,7 @@ export default async function MenteeMentorsPage({
 }) {
   const [session, sp] = await Promise.all([auth(), searchParams]);
   const q = (sp.q || "").trim();
+  const savedOnly = sp.saved === "1" || sp.saved === "true";
   const { mentors, hasViewerProfile } = await listMentorCardsForDirectory(
     session?.user?.id,
   );
@@ -22,17 +23,28 @@ export default async function MenteeMentorsPage({
     <div className="space-y-6">
       <PageHeader
         eyebrow="Vetted Network"
-        title="Find your mentor"
-        subline="Filter by specialty, skill match, open slots, and verified ratings — then book directly from their profile."
+        title={savedOnly ? "Saved mentors" : "Find your mentor"}
+        subline={
+          savedOnly
+            ? "Your shortlist — open a profile to hire, or message them directly from the card."
+            : "Filter by skill, industry, rate, experience, and rating — then hire or chat from the card."
+        }
         actions={
           <div className="flex items-center gap-2">
             {hasViewerProfile ? (
               <StatusPill tone="success">Skill matching active</StatusPill>
             ) : null}
-            <Link href="/mentee/posts/new" className="btn-secondary">
-              Post a request
-              <ArrowUpRight size={13.5} />
-            </Link>
+            {savedOnly ? (
+              <Link href="/mentee/mentors" className="btn-secondary">
+                Browse all
+                <ArrowUpRight size={13.5} />
+              </Link>
+            ) : (
+              <Link href="/mentee/posts/new" className="btn-secondary">
+                Post a request
+                <ArrowUpRight size={13.5} />
+              </Link>
+            )}
           </div>
         }
       />
@@ -40,7 +52,9 @@ export default async function MenteeMentorsPage({
       <MentorDirectoryClient
         mentors={mentors}
         initialQuery={q}
+        initialSavedOnly={savedOnly}
         showMatchSort={hasViewerProfile}
+        canMessage={Boolean(session?.user)}
       />
     </div>
   );

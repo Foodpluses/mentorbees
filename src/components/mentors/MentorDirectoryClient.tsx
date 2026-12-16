@@ -8,12 +8,16 @@ import {
   Briefcase,
   CalendarClock,
   CheckCircle2,
+  ChevronDown,
   MapPin,
+  MessageSquare,
   Search,
   SlidersHorizontal,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { startConversationWithMentor } from "@/app/interactions/actions";
 import { StarRating } from "@/components/ui/StarRating";
+import { rethrowRedirect } from "@/lib/action-result";
 import { cn, formatMoney, initials } from "@/lib/utils";
 
 export type MentorCardData = {
@@ -38,28 +42,116 @@ export type MentorCardData = {
   completedSessions: number;
   weekdays: number[];
   matchScore: number | null;
+  isOnline: boolean;
 };
 
 const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const SAVED_KEY = "mb_saved_mentors_v1";
 
+const RATE_OPTIONS = [
+  { value: "ALL", label: "Any rate" },
+  { value: "0-50", label: "Under 50 / hr" },
+  { value: "50-100", label: "50 – 100 / hr" },
+  { value: "100-150", label: "100 – 150 / hr" },
+  { value: "150+", label: "150+ / hr" },
+] as const;
+
+const EXP_OPTIONS = [
+  { value: "ALL", label: "Any experience" },
+  { value: "0-3", label: "0 – 3 years" },
+  { value: "3-5", label: "3 – 5 years" },
+  { value: "5-10", label: "5 – 10 years" },
+  { value: "10+", label: "10+ years" },
+] as const;
+
+const RATING_OPTIONS = [
+  { value: "ALL", label: "Any rating" },
+  { value: "3", label: "3+ stars" },
+  { value: "4", label: "4+ stars" },
+  { value: "4.5", label: "4.5+ stars" },
+] as const;
+
+function FilterSelect({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: { value: string; label: string }[];
+}) {
+  return (
+    <label className="group relative inline-flex min-w-[148px] flex-1 flex-col gap-1 sm:flex-none">
+      <span className="px-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+        {label}
+      </span>
+      <span className="relative">
+        <select
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-10 w-full appearance-none rounded-xl border border-[#e4e1db] bg-[#faf9f7] py-2 pl-3 pr-9 text-[12.5px] font-semibold text-navy shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] transition hover:border-navy/25 focus:border-navy/40 focus:outline-none focus:ring-2 focus:ring-navy/10"
+        >
+          {options.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          size={14}
+          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted transition group-hover:text-navy"
+        />
+      </span>
+    </label>
+  );
+}
+
+function matchesRate(rate: number, band: string) {
+  if (band === "ALL") return true;
+  if (band === "0-50") return rate < 50;
+  if (band === "50-100") return rate >= 50 && rate < 100;
+  if (band === "100-150") return rate >= 100 && rate < 150;
+  if (band === "150+") return rate >= 150;
+  return true;
+}
+
+function matchesExp(years: number, band: string) {
+  if (band === "ALL") return true;
+  if (band === "0-3") return years <= 3;
+  if (band === "3-5") return years > 3 && years <= 5;
+  if (band === "5-10") return years > 5 && years <= 10;
+  if (band === "10+") return years > 10;
+  return true;
+}
+
 export function MentorDirectoryClient({
   mentors,
   initialQuery = "",
+  initialSavedOnly = false,
   showMatchSort = false,
+  canMessage = false,
 }: {
   mentors: MentorCardData[];
   initialQuery?: string;
+  initialSavedOnly?: boolean;
   showMatchSort?: boolean;
+  canMessage?: boolean;
 }) {
   const [query, setQuery] = useState(initialQuery);
-  const [selectedSkill, setSelectedSkill] = useState<string>("ALL");
+  const [selectedSkill, setSelectedSkill] = useState("ALL");
+  const [selectedIndustry, setSelectedIndustry] = useState("ALL");
+  const [rateBand, setRateBand] = useState("ALL");
+  const [expBand, setExpBand] = useState("ALL");
+  const [ratingMin, setRatingMin] = useState("ALL");
   const [onlyAvailable, setOnlyAvailable] = useState(false);
-  const [onlySaved, setOnlySaved] = useState(false);
+  const [onlySaved, setOnlySaved] = useState(initialSavedOnly);
   const [sortBy, setSortBy] = useState<
     "featured" | "match" | "rating" | "experience" | "rate_asc"
   >(showMatchSort ? "match" : "featured");
   const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [chatPending, setChatPending] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -69,9 +161,13 @@ export function MentorDirectoryClient({
         if (Array.isArray(parsed)) setSavedIds(parsed);
       }
     } catch {
-      // ignore storage issues
+      // ignore
     }
   }, []);
+
+  useEffect(() => {
+    setOnlySaved(initialSavedOnly);
+  }, [initialSavedOnly]);
 
   function toggleSaved(id: string) {
     setSavedIds((prev) => {
@@ -87,28 +183,55 @@ export function MentorDirectoryClient({
     });
   }
 
-  // Top skills across available mentors for quick pill filters
-  const topSkills = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const m of mentors) {
-      for (const s of m.skills) {
-        counts.set(s, (counts.get(s) || 0) + 1);
-      }
+  async function openChat(mentorProfileId: string) {
+    if (!canMessage) return;
+    setChatPending(mentorProfileId);
+    const form = new FormData();
+    form.set("mentorProfileId", mentorProfileId);
+    try {
+      await startConversationWithMentor(form);
+    } catch (err) {
+      rethrowRedirect(err);
+      setChatPending(null);
     }
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 8)
-      .map(([name]) => name);
+  }
+
+  const skillOptions = useMemo(() => {
+    const names = new Set<string>();
+    for (const m of mentors) for (const s of m.skills) names.add(s);
+    return [
+      { value: "ALL", label: "All skills" },
+      ...[...names].sort().map((name) => ({ value: name, label: name })),
+    ];
+  }, [mentors]);
+
+  const industryOptions = useMemo(() => {
+    const names = new Set<string>();
+    for (const m of mentors) for (const i of m.industries) names.add(i);
+    return [
+      { value: "ALL", label: "All industries" },
+      ...[...names].sort().map((name) => ({ value: name, label: name })),
+    ];
   }, [mentors]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const minRating = ratingMin === "ALL" ? 0 : Number(ratingMin);
     const list = mentors.filter((m) => {
       if (onlySaved && !savedIds.includes(m.id)) return false;
       if (onlyAvailable && m.weekdays.length === 0) return false;
       if (selectedSkill !== "ALL" && !m.skills.includes(selectedSkill)) {
         return false;
       }
+      if (
+        selectedIndustry !== "ALL" &&
+        !m.industries.includes(selectedIndustry)
+      ) {
+        return false;
+      }
+      if (!matchesRate(m.hourlyRate, rateBand)) return false;
+      if (!matchesExp(m.yearsExperience, expBand)) return false;
+      if (minRating > 0 && (m.avgRating ?? 0) < minRating) return false;
       if (!q) return true;
       const hay = [
         m.firstName,
@@ -145,14 +268,35 @@ export function MentorDirectoryClient({
       if (a.isFeatured !== b.isFeatured) return a.isFeatured ? -1 : 1;
       return (b.avgRating ?? 0) - (a.avgRating ?? 0);
     });
-  }, [mentors, query, selectedSkill, onlyAvailable, onlySaved, savedIds, sortBy]);
+  }, [
+    mentors,
+    query,
+    selectedSkill,
+    selectedIndustry,
+    rateBand,
+    expBand,
+    ratingMin,
+    onlyAvailable,
+    onlySaved,
+    savedIds,
+    sortBy,
+  ]);
+
+  const hasFilters =
+    query ||
+    selectedSkill !== "ALL" ||
+    selectedIndustry !== "ALL" ||
+    rateBand !== "ALL" ||
+    expBand !== "ALL" ||
+    ratingMin !== "ALL" ||
+    onlyAvailable ||
+    onlySaved;
 
   return (
     <div className="space-y-5">
-      {/* Control bar inside recessed warm tray */}
       <div className="mb-tray p-1.5">
-        <div className="mb-card space-y-3.5 p-4 sm:p-5">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="mb-card space-y-4 p-4 sm:p-5">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
             <div className="relative flex-1">
               <Search
                 size={15}
@@ -172,7 +316,7 @@ export function MentorDirectoryClient({
                 type="button"
                 onClick={() => setOnlyAvailable((v) => !v)}
                 className={cn(
-                  "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[12px] font-semibold transition",
+                  "inline-flex h-10 items-center gap-1.5 rounded-xl border px-3.5 text-[12px] font-semibold transition",
                   onlyAvailable
                     ? "border-navy bg-navy text-white"
                     : "border-[#e4e1db] bg-[#faf9f7] text-ink-soft hover:border-navy/30 hover:text-navy",
@@ -187,7 +331,7 @@ export function MentorDirectoryClient({
                 type="button"
                 onClick={() => setOnlySaved((v) => !v)}
                 className={cn(
-                  "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[12px] font-semibold transition",
+                  "inline-flex h-10 items-center gap-1.5 rounded-xl border px-3.5 text-[12px] font-semibold transition",
                   onlySaved
                     ? "border-navy bg-navy text-white"
                     : "border-[#e4e1db] bg-[#faf9f7] text-ink-soft hover:border-navy/30 hover:text-navy",
@@ -198,7 +342,7 @@ export function MentorDirectoryClient({
                 Saved ({savedIds.length})
               </button>
 
-              <div className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#e4e1db] bg-[#faf9f7] px-3 text-[12px] text-ink-soft">
+              <div className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#e4e1db] bg-[#faf9f7] px-3 text-[12px] text-ink-soft">
                 <SlidersHorizontal size={13} className="text-muted" />
                 <select
                   value={sortBy}
@@ -226,48 +370,41 @@ export function MentorDirectoryClient({
             </div>
           </div>
 
-          {topSkills.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
-              <button
-                type="button"
-                onClick={() => setSelectedSkill("ALL")}
-                className={cn(
-                  "rounded-full px-3 py-1 text-[11.5px] font-semibold transition",
-                  selectedSkill === "ALL"
-                    ? "bg-navy text-white"
-                    : "bg-[#f2f0ec] text-ink-soft hover:bg-[#e8e5df] hover:text-navy",
-                )}
-                style={selectedSkill === "ALL" ? { color: "#ffffff" } : undefined}
-              >
-                All specialties ({mentors.length})
-              </button>
-              {topSkills.map((skill) => {
-                const active = selectedSkill === skill;
-                return (
-                  <button
-                    key={skill}
-                    type="button"
-                    onClick={() =>
-                      setSelectedSkill(active ? "ALL" : skill)
-                    }
-                    className={cn(
-                      "rounded-full px-3 py-1 text-[11.5px] font-medium transition",
-                      active
-                        ? "bg-navy text-white"
-                        : "bg-[#f2f0ec] text-ink-soft hover:bg-[#e8e5df] hover:text-navy",
-                    )}
-                    style={active ? { color: "#ffffff" } : undefined}
-                  >
-                    {skill}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
+          <div className="grid gap-3 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-5">
+            <FilterSelect
+              label="Skill"
+              value={selectedSkill}
+              onChange={setSelectedSkill}
+              options={skillOptions}
+            />
+            <FilterSelect
+              label="Industry"
+              value={selectedIndustry}
+              onChange={setSelectedIndustry}
+              options={industryOptions}
+            />
+            <FilterSelect
+              label="Hourly rate"
+              value={rateBand}
+              onChange={setRateBand}
+              options={[...RATE_OPTIONS]}
+            />
+            <FilterSelect
+              label="Experience"
+              value={expBand}
+              onChange={setExpBand}
+              options={[...EXP_OPTIONS]}
+            />
+            <FilterSelect
+              label="Rating"
+              value={ratingMin}
+              onChange={setRatingMin}
+              options={[...RATING_OPTIONS]}
+            />
+          </div>
         </div>
       </div>
 
-      {/* Results count */}
       <div className="flex items-center justify-between px-1 text-[12.5px] text-muted">
         <p>
           Showing{" "}
@@ -275,13 +412,18 @@ export function MentorDirectoryClient({
             {filtered.length}
           </span>{" "}
           vetted mentor{filtered.length === 1 ? "" : "s"}
+          {onlySaved ? " · saved" : ""}
         </p>
-        {(query || selectedSkill !== "ALL" || onlyAvailable || onlySaved) ? (
+        {hasFilters ? (
           <button
             type="button"
             onClick={() => {
               setQuery("");
               setSelectedSkill("ALL");
+              setSelectedIndustry("ALL");
+              setRateBand("ALL");
+              setExpBand("ALL");
+              setRatingMin("ALL");
               setOnlyAvailable(false);
               setOnlySaved(false);
             }}
@@ -292,7 +434,6 @@ export function MentorDirectoryClient({
         ) : null}
       </div>
 
-      {/* Mentor Grid */}
       {filtered.length === 0 ? (
         <div className="mb-tray p-1.5">
           <div className="mb-card p-10 text-center">
@@ -300,7 +441,7 @@ export function MentorDirectoryClient({
               No mentors match those filters
             </p>
             <p className="mt-1.5 text-[13.5px] text-ink-soft">
-              Try clearing a specialty filter or broadening your search term.
+              Try clearing a filter or broadening your search term.
             </p>
           </div>
         </div>
@@ -310,15 +451,39 @@ export function MentorDirectoryClient({
             const saved = savedIds.includes(mentor.id);
             return (
               <div key={mentor.id} className="mb-tray p-1.5">
-                <article className="mb-card mb-card-interactive flex h-full flex-col p-5">
-                  {/* Top identity row */}
+                <article className="mb-card mb-card-interactive relative flex h-full flex-col p-5 pt-7">
+                  <span
+                    className={cn(
+                      "absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em]",
+                      mentor.isOnline
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                        : "border-[#e4e1db] bg-[#f4f2ee] text-muted",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "h-1.5 w-1.5 rounded-full",
+                        mentor.isOnline ? "bg-emerald-500" : "bg-[#b8b3a9]",
+                      )}
+                      aria-hidden
+                    />
+                    {mentor.isOnline ? "Online" : "Offline"}
+                  </span>
+
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
                       <span
-                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-navy text-[13px] font-semibold tracking-wide text-white shadow-[0_6px_16px_rgba(20,28,44,0.18)]"
+                        className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-navy text-[13px] font-semibold tracking-wide text-white shadow-[0_6px_16px_rgba(20,28,44,0.18)]"
                         style={{ color: "#ffffff" }}
                       >
                         {initials(mentor.firstName, mentor.lastName)}
+                        <span
+                          className={cn(
+                            "absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white",
+                            mentor.isOnline ? "bg-emerald-500" : "bg-[#c5c0b6]",
+                          )}
+                          aria-hidden
+                        />
                       </span>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
@@ -345,26 +510,48 @@ export function MentorDirectoryClient({
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => toggleSaved(mentor.id)}
-                      title={saved ? "Remove from saved" : "Save mentor"}
-                      aria-label={saved ? "Remove from saved" : "Save mentor"}
-                      className={cn(
-                        "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition",
-                        saved
-                          ? "border-honey bg-honey/15 text-navy"
-                          : "border-[#e4e1db] bg-[#faf9f7] text-muted hover:border-navy/30 hover:text-navy",
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {canMessage ? (
+                        <button
+                          type="button"
+                          disabled={chatPending === mentor.id}
+                          onClick={() => openChat(mentor.id)}
+                          title="Chat with mentor"
+                          aria-label="Chat with mentor"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#e4e1db] bg-[#faf9f7] text-muted transition hover:border-navy/30 hover:text-navy disabled:opacity-60"
+                        >
+                          <MessageSquare size={13.5} />
+                        </button>
+                      ) : (
+                        <Link
+                          href={`/login?next=/mentors/${mentor.id}`}
+                          title="Sign in to chat"
+                          aria-label="Sign in to chat"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#e4e1db] bg-[#faf9f7] text-muted transition hover:border-navy/30 hover:text-navy"
+                        >
+                          <MessageSquare size={13.5} />
+                        </Link>
                       )}
-                    >
-                      <Bookmark
-                        size={13.5}
-                        className={saved ? "fill-honey text-honey-deep" : ""}
-                      />
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleSaved(mentor.id)}
+                        title={saved ? "Remove from saved" : "Save mentor"}
+                        aria-label={saved ? "Remove from saved" : "Save mentor"}
+                        className={cn(
+                          "inline-flex h-8 w-8 items-center justify-center rounded-full border transition",
+                          saved
+                            ? "border-honey bg-honey/15 text-navy"
+                            : "border-[#e4e1db] bg-[#faf9f7] text-muted hover:border-navy/30 hover:text-navy",
+                        )}
+                      >
+                        <Bookmark
+                          size={13.5}
+                          className={saved ? "fill-honey text-honey-deep" : ""}
+                        />
+                      </button>
+                    </div>
                   </div>
 
-                  {/* Badges row: Match %, Featured */}
                   {(mentor.matchScore !== null && mentor.matchScore > 0) ||
                   mentor.isFeatured ? (
                     <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -382,7 +569,6 @@ export function MentorDirectoryClient({
                     </div>
                   ) : null}
 
-                  {/* Metadata line */}
                   <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
                     {mentor.companyWorked ? (
                       <span className="inline-flex items-center gap-1 text-ink-soft">
@@ -401,12 +587,10 @@ export function MentorDirectoryClient({
                     ) : null}
                   </div>
 
-                  {/* Bio */}
                   <p className="mt-3 line-clamp-3 flex-1 text-[13px] leading-relaxed text-ink-soft">
                     {mentor.bio}
                   </p>
 
-                  {/* Skills & Tech pills */}
                   <div className="mt-4 flex flex-wrap gap-1.5">
                     {mentor.skills.slice(0, 3).map((skill) => (
                       <span
@@ -426,7 +610,6 @@ export function MentorDirectoryClient({
                     ))}
                   </div>
 
-                  {/* Weekly availability pills */}
                   {mentor.weekdays.length > 0 ? (
                     <div className="mt-3.5 flex items-center gap-1.5 text-[11px] text-muted">
                       <CalendarClock size={12} className="shrink-0" />
@@ -443,7 +626,6 @@ export function MentorDirectoryClient({
                     </div>
                   ) : null}
 
-                  {/* Footer: rate + CTA */}
                   <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3.5">
                     <div>
                       <p className="text-[15px] font-semibold tabular-nums text-navy">
@@ -464,7 +646,7 @@ export function MentorDirectoryClient({
                       className="btn-primary !h-9 !px-4 text-[12.5px]"
                       style={{ color: "#ffffff" }}
                     >
-                      View &amp; book
+                      Hire
                       <ArrowUpRight size={13.5} />
                     </Link>
                   </div>

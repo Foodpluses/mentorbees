@@ -69,6 +69,27 @@ export function MentorShell({
   const [first = "A", last = ""] = userName.split(" ");
 
   useEffect(() => setMounted(true), []);
+
+  // Keep mentor presence fresh while the portal is open
+  useEffect(() => {
+    let cancelled = false;
+    const ping = () => {
+      if (cancelled || document.visibilityState === "hidden") return;
+      void fetch("/api/presence", { method: "POST" }).catch(() => {});
+    };
+    ping();
+    const id = window.setInterval(ping, 45_000);
+    const onVis = () => {
+      if (document.visibilityState === "visible") ping();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, []);
+
   useEffect(() => {
     setDrawerOpen(false);
     setMenuOpen(false);

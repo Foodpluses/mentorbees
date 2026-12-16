@@ -52,6 +52,7 @@ export default async function MentorsPage({
           mentors={mentors}
           initialQuery={query}
           showMatchSort={hasViewerProfile}
+          canMessage={Boolean(session?.user)}
         />
       </section>
     </div>

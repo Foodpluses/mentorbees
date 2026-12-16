@@ -20,6 +20,7 @@ import {
   MessageSquare,
   PlusCircle,
   Award,
+  Bookmark,
   UserRound,
   Users,
   X,
@@ -43,6 +44,7 @@ const primaryNav = [
 const accountLinks = [
   { href: "/mentee", label: "Dashboard", icon: LayoutDashboard },
   { href: "/mentee/profile", label: "My account", icon: UserRound },
+  { href: "/mentee/mentors?saved=1", label: "Saved mentors", icon: Bookmark },
   { href: "/mentee/membership", label: "Membership", icon: CreditCard },
   { href: "/mentee/pricing", label: "Upgrade plan", icon: Award },
   { href: "/mentee/messages", label: "Messages", icon: MessageSquare },
