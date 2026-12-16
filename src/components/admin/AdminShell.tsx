@@ -21,6 +21,7 @@ import {
   Tags,
   Mail,
   Layers,
+  Compass,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
@@ -66,6 +67,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
       { href: "/admin/messages", label: "Messages", icon: MessageSquare },
       { href: "/admin/blog", label: "Blog", icon: FileText },
       { href: "/admin/settings", label: "App settings", icon: Settings },
+      { href: "/admin/settings/how-it-works", label: "How it works", icon: Compass },
       { href: "/admin/settings/email", label: "Email / SMTP", icon: Mail },
     ],
   },

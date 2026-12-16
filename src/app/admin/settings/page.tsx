@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   Building2,
+  Compass,
   CreditCard,
   FileText,
   Image as ImageIcon,
@@ -29,6 +30,12 @@ const hubs = [
     title: "Landing hero & slides",
     description: "Edit homepage hero copy and the 5 rotating education photos.",
     icon: ImageIcon,
+  },
+  {
+    href: "/admin/settings/how-it-works",
+    title: "How it works page",
+    description: "Hero, dual paths, journey images, pillars, FAQ, and CTAs.",
+    icon: Compass,
   },
   {
     href: "/admin/settings/email",
