@@ -23,9 +23,14 @@ export async function savePaymentSettings(formData: FormData) {
   const current = await getPaymentConfig();
   const next: PaymentConfig = defaultPaymentConfig();
 
-  next.enabled = formData.get("enabled") === "on";
-  next.activeProvider = (String(formData.get("activeProvider") || "STRIPE") as PaymentProviderName);
-  next.mode = (String(formData.get("mode") || "TEST") as PaymentModeName);
+  const enabledRaw = String(formData.get("enabled") || "").toLowerCase();
+  next.enabled = enabledRaw === "on" || enabledRaw === "true" || enabledRaw === "1";
+  const providerRaw = String(formData.get("activeProvider") || "STRIPE").toUpperCase();
+  next.activeProvider = (
+    providerRaw === "PAYSTACK" ? "PAYSTACK" : "STRIPE"
+  ) as PaymentProviderName;
+  const modeRaw = String(formData.get("mode") || "TEST").toUpperCase();
+  next.mode = (modeRaw === "LIVE" ? "LIVE" : "TEST") as PaymentModeName;
 
   next.stripe.test.publishableKey = keepOrReplace(
     String(formData.get("stripe_test_publishable") || ""),

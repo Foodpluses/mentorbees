@@ -179,6 +179,8 @@ export async function updateMentorProfile(formData: FormData) {
   const session = await requireMentor();
   const firstName = str(formData, "firstName");
   const lastName = str(formData, "lastName");
+  if (!firstName || !lastName) throw new Error("First and last name are required.");
+
   const mobile = str(formData, "mobile") || null;
   const townCity = str(formData, "townCity") || null;
   const country = str(formData, "country") || null;
@@ -189,13 +191,27 @@ export async function updateMentorProfile(formData: FormData) {
   const hourlyRate = Number(formData.get("hourlyRate") || 0);
   const yearsExperience = Number(formData.get("yearsExperience") || 0);
   const skillIds = formData.getAll("skillIds").map(String).filter(Boolean);
+  const technologyIds = formData
+    .getAll("technologyIds")
+    .map(String)
+    .filter(Boolean);
+  const industryIds = formData.getAll("industryIds").map(String).filter(Boolean);
+  const certificationIds = formData
+    .getAll("certificationIds")
+    .map(String)
+    .filter(Boolean);
+
+  if (skillIds.length === 0) throw new Error("Select at least one skill.");
+  if (technologyIds.length === 0) {
+    throw new Error("Select at least one technology.");
+  }
 
   await prisma.user.update({
     where: { id: session.user.id },
     data: { firstName, lastName, mobile, townCity, country },
   });
 
-  await prisma.mentorProfile.upsert({
+  const profile = await prisma.mentorProfile.upsert({
     where: { userId: session.user.id },
     update: {
       designation,
@@ -205,6 +221,9 @@ export async function updateMentorProfile(formData: FormData) {
       hourlyRate,
       yearsExperience,
       skills: { set: skillIds.map((id) => ({ id })) },
+      technologies: { set: technologyIds.map((id) => ({ id })) },
+      industries: { set: industryIds.map((id) => ({ id })) },
+      certifications: { set: certificationIds.map((id) => ({ id })) },
     },
     create: {
       userId: session.user.id,
@@ -215,12 +234,32 @@ export async function updateMentorProfile(formData: FormData) {
       hourlyRate,
       yearsExperience,
       skills: { connect: skillIds.map((id) => ({ id })) },
+      technologies: { connect: technologyIds.map((id) => ({ id })) },
+      industries: { connect: industryIds.map((id) => ({ id })) },
+      certifications: { connect: certificationIds.map((id) => ({ id })) },
+    },
+    select: { id: true },
+  });
+
+  // Keep mentee-desk matching tags in sync when mentors also use that workspace.
+  await prisma.menteeProfile.upsert({
+    where: { userId: session.user.id },
+    update: {
+      skills: { set: skillIds.map((id) => ({ id })) },
+      technologies: { set: technologyIds.map((id) => ({ id })) },
+    },
+    create: {
+      userId: session.user.id,
+      skills: { connect: skillIds.map((id) => ({ id })) },
+      technologies: { connect: technologyIds.map((id) => ({ id })) },
     },
   });
 
   revalidatePath("/mentor/profile");
   revalidatePath("/mentor");
   revalidatePath("/mentors");
+  revalidatePath("/mentee/mentors");
+  revalidatePath(`/mentors/${profile.id}`);
 }
 
 export async function sendMentorSupportMessage(formData: FormData) {

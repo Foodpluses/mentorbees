@@ -12,7 +12,14 @@ const messages: Record<string, { title: string; description?: string; tone: "suc
   booked: { title: "Session requested", description: "Your mentor will confirm the time.", tone: "success" },
   reviewed: { title: "Thanks for the review", description: "Your feedback helps other mentees.", tone: "success" },
   interested: { title: "Interest sent", description: "A chat was opened with the mentee.", tone: "success" },
-  updated: { title: "Updated", description: "Your post status was refreshed.", tone: "success" },
+  updated: { title: "Updated", description: "Changes are live.", tone: "success" },
+  created: { title: "Created", description: "New item is ready.", tone: "success" },
+  deleted: { title: "Deleted", description: "Item removed.", tone: "info" },
+  section: {
+    title: "Section saved",
+    description: "Landing and features copy updated.",
+    tone: "success",
+  },
 };
 
 /** Shows a subtle toast from common success query flags, then cleans the URL. */

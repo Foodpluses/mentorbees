@@ -458,6 +458,13 @@ model SessionProgram {
   summary     String
   body        String   @db.Text
   duration    String?
+  eyebrow     String?
+  coverImage  String?
+  heroImage   String?
+  audience    String?  @db.Text
+  highlights  String[] @default([])
+  outcomes    String[] @default([])
+  ctaLabel    String?
   isFeatured  Boolean  @default(false)
   sortOrder   Int      @default(0)
   createdAt   DateTime @default(now())

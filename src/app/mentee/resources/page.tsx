@@ -63,7 +63,7 @@ export default async function MenteeResourcesPage() {
                   </p>
                 </div>
                 <Link
-                  href={`/features#${program.slug}`}
+                  href={`/features/${program.slug}`}
                   className="mt-4 inline-flex items-center gap-1 text-[12.5px] font-semibold text-navy group-hover:underline"
                 >
                   Explore track

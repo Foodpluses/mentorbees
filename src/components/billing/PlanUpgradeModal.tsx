@@ -59,7 +59,7 @@ export function PlanUpgradeButton({
     }
     setBusy(true);
     try {
-      const res = await fetch("/api/payments/checkout", {
+      const res = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -69,7 +69,10 @@ export function PlanUpgradeButton({
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        redirectUrl?: string;
         url?: string;
+        free?: boolean;
         error?: string;
       };
       if (!res.ok) {
@@ -77,8 +80,9 @@ export function PlanUpgradeButton({
         setBusy(false);
         return;
       }
-      if (data.url) {
-        window.location.href = data.url;
+      const redirect = data.redirectUrl || data.url;
+      if (redirect) {
+        window.location.href = redirect;
         return;
       }
       toast.success("Plan updated");

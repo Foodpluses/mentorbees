@@ -19,12 +19,20 @@ import {
 } from "@/components/landing/LandingMotion";
 import { HeroShowcase } from "@/components/landing/HeroShowcase";
 import { getLandingHeroConfig } from "@/lib/landing/hero-settings";
+import { getLandingProgramsConfig } from "@/lib/landing/programs-settings";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [mentors, programs, posts, plans, featureBlocks, heroConfig] =
-    await Promise.all([
+  const [
+    mentors,
+    programs,
+    posts,
+    plans,
+    featureBlocks,
+    heroConfig,
+    programsSection,
+  ] = await Promise.all([
     prisma.mentorProfile.findMany({
       where: { isApproved: true },
       include: {
@@ -58,6 +66,7 @@ export default async function HomePage() {
       take: 6,
     }),
     getLandingHeroConfig(),
+    getLandingProgramsConfig(),
   ]);
 
   const sessionPhotos = [
@@ -160,26 +169,31 @@ export default async function HomePage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-                Structured Programs
+                {programsSection.eyebrow}
               </p>
               <h2 className="mt-1 font-display text-3xl leading-[1.08] tracking-[-0.03em] text-navy sm:text-4xl">
-                What you get
+                {programsSection.title}
               </h2>
               <p className="mt-2 max-w-xl text-[14px] text-ink-soft">
-                Focused sessions designed for real interviews and real work.
+                {programsSection.subtitle}
               </p>
             </div>
             <Link
               href="/features"
               className="inline-flex items-center gap-1 text-[13px] font-semibold text-navy hover:underline"
             >
-              Explore all programs
+              {programsSection.ctaLabel}
               <ArrowUpRight size={13.5} />
             </Link>
           </div>
 
           <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {featureBlocks.map((item, index) => (
+            {featureBlocks.map((item, index) => {
+              const image =
+                item.coverImage ||
+                item.heroImage ||
+                sessionPhotos[index % sessionPhotos.length];
+              return (
               <div key={item.id} className="mb-tray flex flex-col">
                 <div className="flex items-center justify-between px-3 pt-1.5 pb-1.5">
                   <span className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted tabular-nums">
@@ -191,20 +205,23 @@ export default async function HomePage() {
                   </span>
                 </div>
                 <article className="mb-card flex flex-1 flex-col overflow-hidden">
-                  {index < 3 ? (
-                    <div className="relative h-36 w-full overflow-hidden bg-[#f2f0ec]">
-                      <Image
-                        src={sessionPhotos[index]}
-                        alt=""
-                        fill
-                        className="object-cover"
-                        sizes="(max-width: 768px) 100vw, 33vw"
-                      />
-                    </div>
-                  ) : null}
+                  <div className="relative h-36 w-full overflow-hidden bg-[#f2f0ec]">
+                    <Image
+                      src={image}
+                      alt=""
+                      fill
+                      className="object-cover"
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                    />
+                  </div>
                   <div className="flex flex-1 flex-col justify-between p-5">
                     <div>
-                      <h3 className="font-display text-[1.45rem] leading-tight text-navy">
+                      {item.eyebrow ? (
+                        <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-honey-deep">
+                          {item.eyebrow}
+                        </p>
+                      ) : null}
+                      <h3 className="mt-0.5 font-display text-[1.45rem] leading-tight text-navy">
                         {item.title}
                       </h3>
                       <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">
@@ -212,7 +229,7 @@ export default async function HomePage() {
                       </p>
                     </div>
                     <Link
-                      href={`/features#${item.slug}`}
+                      href={`/features/${item.slug}`}
                       className="mt-4 inline-flex items-center gap-1 text-[12.5px] font-semibold text-navy hover:underline"
                     >
                       Details
@@ -221,7 +238,8 @@ export default async function HomePage() {
                   </div>
                 </article>
               </div>
-            ))}
+            );
+            })}
           </div>
           </ScrollReveal>
         </section>
@@ -450,7 +468,7 @@ export default async function HomePage() {
                         </p>
                       </div>
                       <Link
-                        href={`/features#${program.slug}`}
+                        href={`/features/${program.slug}`}
                         className="mt-5 inline-flex items-center gap-1 text-[12.5px] font-semibold text-honey hover:underline"
                       >
                         Learn more

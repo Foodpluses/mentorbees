@@ -1,0 +1,8 @@
+-- AlterTable
+ALTER TABLE "SessionProgram" ADD COLUMN IF NOT EXISTS "eyebrow" TEXT;
+ALTER TABLE "SessionProgram" ADD COLUMN IF NOT EXISTS "coverImage" TEXT;
+ALTER TABLE "SessionProgram" ADD COLUMN IF NOT EXISTS "heroImage" TEXT;
+ALTER TABLE "SessionProgram" ADD COLUMN IF NOT EXISTS "audience" TEXT;
+ALTER TABLE "SessionProgram" ADD COLUMN IF NOT EXISTS "highlights" TEXT[] DEFAULT ARRAY[]::TEXT[];
+ALTER TABLE "SessionProgram" ADD COLUMN IF NOT EXISTS "outcomes" TEXT[] DEFAULT ARRAY[]::TEXT[];
+ALTER TABLE "SessionProgram" ADD COLUMN IF NOT EXISTS "ctaLabel" TEXT;

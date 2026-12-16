@@ -243,78 +243,197 @@ async function main() {
     {
       slug: "interview-qa",
       title: "Common Interview Q & A",
+      eyebrow: "Weekly practice",
       summary:
         "Weekly practice with mentors who break down real software testing interview questions.",
       duration: "1hr weekly",
+      coverImage: "/brand/photos/session.jpg",
+      heroImage: "/brand/photos/session.jpg",
+      audience:
+        "Mentees preparing for QA, SDET, and software testing interviews who want confident, structured answers.",
+      highlights: [
+        "Live panel-style questioning with hiring-experienced mentors",
+        "Strategic answer frameworks for common testing topics",
+        "Direct feedback on tone, clarity, and interview presence",
+      ],
+      outcomes: [
+        "A reusable bank of strong interview answers",
+        "Clear gaps to close before your next screen",
+        "Less imposter syndrome under pressure",
+      ],
+      ctaLabel: "Book interview practice",
       isFeatured: true,
       sortOrder: 1,
-      body: `Interviewing is a skill and it needs practicing. Going through the motions of an interview helps build confidence and eliminate imposter syndrome.
+      body: `## Why this track exists
+Interviewing is a skill and it needs practicing. Going through the motions of an interview helps build confidence and eliminate imposter syndrome.
 
-In this 1hr weekly session, 3 mentors with hiring experience will act as technical interviewers and break down standard software testing questions that you might come across in one of your future interviews.
+## How sessions run
+In this 1hr weekly session, mentors with hiring experience act as technical interviewers and break down standard software testing questions you are likely to face.
 
-You will get valuable feedback on best answers to give, what to improve about your knowledge, answering questions strategically and thoughtfully, and how to avoid answers or behaviours that might put off hiring managers.`,
+## What mentors focus on
+You get feedback on the best answers to give, what to improve in your knowledge, how to answer strategically, and how to avoid answers or behaviours that put hiring managers off.`,
     },
     {
       slug: "live-project-demo",
       title: "Live Project Demo",
+      eyebrow: "Inside real delivery",
       summary:
         "Sit with a mentor as they walk through a real live work project they shipped.",
       duration: "1hr weekly",
+      coverImage: "/brand/photos/session-2.jpg",
+      heroImage: "/brand/photos/session-2.jpg",
+      audience:
+        "Career switchers and mid-level engineers who want an inside view of real production work.",
+      highlights: [
+        "Walkthroughs of shipped platforms and production stacks",
+        "Architecture, tooling, and testing trade-offs explained live",
+        "A realistic picture of a day working on the project",
+      ],
+      outcomes: [
+        "Concrete examples to discuss in interviews",
+        "Clarity on tools and practices used in industry",
+        "A sharper sense of the roles you want next",
+      ],
+      ctaLabel: "Join a project demo",
       isFeatured: true,
       sortOrder: 2,
-      body: `A strategy is needed to accomplish a career change or look for a new job with in-demand skills you don't have. Learning a new set of skills by yourself is a daunting task. One of our mentors could be the inside view you need.
+      body: `## Why this track exists
+Learning in-demand skills alone is daunting. A mentor who has shipped the work can give you the inside view you need.
 
-In this 1hr weekly session, a mentor will sit down with you and show you around the platform or real live work project they worked on in the past. You will learn the project architecture, tested functionality, testing tools used, challenges faced and most importantly a typical day in the office working on the project.
+## How sessions run
+In this 1hr weekly session, a mentor shows you around a real live work project — architecture, tested functionality, tools used, challenges faced, and a typical day on the team.
 
-This could simply be an implementation of API testing on a Cash ISA/PEP product to using Appium to perform mobile automation of a Wealth Management System.`,
+## Examples you may see
+From API testing on a Cash ISA/PEP product to Appium mobile automation on a Wealth Management System — the demos mirror real delivery, not toy tutorials.`,
     },
     {
       slug: "assessment-prep",
       title: "Pre Interview Assessment Prep",
+      eyebrow: "Before you submit",
       summary:
         "Review real pre-employment assessments with a mentor before you submit.",
       duration: "30min weekly",
+      coverImage: "/brand/photos/session-3.jpg",
+      heroImage: "/brand/photos/session-3.jpg",
+      audience:
+        "Candidates facing take-home tests, coding assessments, or pre-screen questionnaires.",
+      highlights: [
+        "Review of realistic pre-employment assessment patterns",
+        "Weekly 30-minute guided practice",
+        "On-demand 1:1 when a deadline is urgent",
+      ],
+      outcomes: [
+        "Stronger submissions before the deadline",
+        "Fewer blind spots in assessment formats",
+        "A mentor to sanity-check your approach",
+      ],
+      ctaLabel: "Prep an assessment",
       isFeatured: true,
       sortOrder: 3,
-      body: `Pre-employment assessment is a test given to job candidates by a potential employer prior to hiring or attending interviews. It helps identify candidates who possess the right disposition and potential for the job.
+      body: `## Why this track exists
+Pre-employment assessments help employers spot candidates with the right disposition and potential — and they trip up good people who prepare alone.
 
-You will have access to a 30 minutes weekly session, where a mentor will review typical real live pre interview assessment questions with you.
+## How sessions run
+You get a 30-minute weekly session where a mentor reviews typical live pre-interview assessment questions with you.
 
-You can also book an on-demand 1on1 session if you have an urgent one to submit. A mentor will sit with you to review and provide solutions to your assessment.`,
+## When you need speed
+Book an on-demand 1:1 if you have an urgent submission. A mentor sits with you to review and help you strengthen solutions before you send them.`,
     },
     {
       slug: "interview-coaching",
       title: "Pre Interview Coaching",
+      eyebrow: "On-demand polish",
       summary:
         "On-demand mock interviews and job-spec reviews with actionable feedback.",
       duration: "On demand",
+      coverImage: "/brand/photos/mentor.jpg",
+      heroImage: "/brand/photos/mentor.jpg",
+      audience:
+        "Mentees with upcoming interviews who need role-specific mocks and job-spec reviews.",
+      highlights: [
+        "Mock interviews tailored to the industry interviewing you",
+        "Job-spec review with an experienced pair of eyes",
+        "Actionable feedback you can apply the same week",
+      ],
+      outcomes: [
+        "Sharper answers mapped to the role",
+        "Fewer surprises in the real interview",
+        "A clear improvement plan after each mock",
+      ],
+      ctaLabel: "Book mock coaching",
       isFeatured: false,
       sortOrder: 4,
-      body: `You have some big interviews coming up? You need mock interviews specific to the industry interviewing you? Or you simply need a pair of experienced eyes to review your job specs?
+      body: `## Why this track exists
+Big interviews need rehearsal that matches the company and role — not generic practice.
 
-In this on-demand session, a mentor will act as a technical interviewer and review your job specs with you, ask questions and evaluate your replies. You will receive actionable and detailed feedback to help you up-level your overall interview skills.`,
+## How sessions run
+A mentor acts as technical interviewer, reviews your job specs, asks targeted questions, and evaluates your replies.
+
+## What you leave with
+Actionable, detailed feedback to up-level your interview skills before the real conversation.`,
     },
     {
       slug: "job-application-assist",
       title: "Job Application Assist",
+      eyebrow: "ATS-ready applications",
       summary:
         "ATS-ready applications handled with you — or on your behalf.",
       duration: "Ongoing",
+      coverImage: "/brand/photos/pricing.jpg",
+      heroImage: "/brand/photos/pricing.jpg",
+      audience:
+        "Mentees who want stronger applications without losing hours to forms and ATS formatting.",
+      highlights: [
+        "Application support tailored to recruiter ATS criteria",
+        "CV and form alignment to each role",
+        "Optional hands-on help completing applications",
+      ],
+      outcomes: [
+        "Cleaner, more targeted applications",
+        "Higher confidence clicking submit",
+        "Time back for interview prep",
+      ],
+      ctaLabel: "Get application help",
       isFeatured: false,
       sortOrder: 5,
-      body: `Application forms are often the first hurdle in the journey to landing a job. A Mentorbees staff member will not only take up your application process but ensure it meets the criteria of a recruiter's application tracking system (ATS) by tailoring your CV to the various application requirements.`,
+      body: `## Why this track exists
+Application forms are often the first hurdle. Weak ATS formatting can stop a strong candidate before the interview stage.
+
+## How support works
+A Mentorbees staff member can guide — or take on — your application process, tailoring your CV to each role’s requirements so it meets recruiter tracking systems.`,
     },
     {
       slug: "company-interview-qa",
       title: "Company's Interview Q and A",
+      eyebrow: "Company-specific prep",
       summary:
         "Lifetime access to industry and company-specific interview question banks.",
       duration: "Lifetime access",
+      coverImage: "/brand/photos/hero.jpg",
+      heroImage: "/brand/photos/hero.jpg",
+      audience:
+        "Members who want company-aware interview questions across industries and organisation types.",
+      highlights: [
+        "Industry-specific question banks",
+        "Guidance on how answers change by company type",
+        "Lifetime member access as content grows",
+      ],
+      outcomes: [
+        "Familiarity with multinational and sector-specific styles",
+        "Better answers for finance, public sector, and tech orgs",
+        "A lasting reference library for every application cycle",
+      ],
+      ctaLabel: "Browse question banks",
       isFeatured: false,
       sortOrder: 6,
-      body: `As a member, you will have access to industry specific interview questions and how each question can be answered based on the company you are applying to.
+      body: `## Why this track exists
+Generic interview lists miss how culture and company type shape questions.
 
-With these sample company specific interview questions, you will see what being interviewed is like in a multinational, financial, global organisation, public sector, and more.`,
+## What you unlock
+As a member you get industry-specific interview questions and guidance on how each can be answered for the company you are applying to.
+
+## Coverage
+Sample company-specific questions span multinationals, financial firms, global organisations, the public sector, and more.`,
     },
   ];
 
