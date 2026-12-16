@@ -5,7 +5,6 @@ import {
   ArrowUpRight,
   Award,
   Briefcase,
-  CheckCircle2,
   Clock3,
   MapPin,
   Users,
@@ -17,6 +16,7 @@ import {
   ScrollProgressBar,
   ScrollReveal,
 } from "@/components/landing/LandingMotion";
+import { FeaturedSessionsShowcase } from "@/components/landing/FeaturedSessionsShowcase";
 import { HeroShowcase } from "@/components/landing/HeroShowcase";
 import { getLandingHeroConfig } from "@/lib/landing/hero-settings";
 import { getLandingProgramsConfig } from "@/lib/landing/programs-settings";
@@ -28,7 +28,6 @@ export default async function HomePage() {
     mentors,
     programs,
     posts,
-    plans,
     featureBlocks,
     heroConfig,
     programsSection,
@@ -56,11 +55,6 @@ export default async function HomePage() {
       orderBy: { createdAt: "desc" },
       take: 3,
     }),
-    prisma.plan.findMany({
-      where: { isActive: true },
-      orderBy: { sortOrder: "asc" },
-      take: 4,
-    }),
     prisma.sessionProgram.findMany({
       orderBy: { sortOrder: "asc" },
       take: 6,
@@ -74,12 +68,6 @@ export default async function HomePage() {
     "/brand/photos/session-2.jpg",
     "/brand/photos/session-3.jpg",
   ];
-
-  const featuredLabels: Record<string, string> = {
-    "interview-qa": "Mentoring Session",
-    "live-project-demo": "Impacted Session",
-    "assessment-prep": "Pre Interview Session",
-  };
 
   return (
     <div className="relative overflow-x-clip bg-[#faf9f7]">
@@ -427,60 +415,9 @@ export default async function HomePage() {
         </section>
 
         {/* FEATURED SESSIONS */}
-        <section className="px-3 pb-14 sm:px-5 md:px-8">
-          <ScrollReveal direction="scale" className="mx-auto max-w-6xl">
-            <Tray>
-              <div className="mb-hero-card px-6 py-10 sm:px-10 sm:py-12">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                  <div>
-                    <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-honey">
-                      <Award size={12} />
-                      Signature Formats
-                    </p>
-                    <h2 className="mt-1.5 font-display text-3xl text-white sm:text-4xl">
-                      Featured Sessions
-                    </h2>
-                  </div>
-                  <Link
-                    href="/features"
-                    className="inline-flex items-center gap-1 text-[13px] font-semibold text-white/80 hover:text-white"
-                  >
-                    All session tracks
-                    <ArrowUpRight size={13.5} />
-                  </Link>
-                </div>
-
-                <div className="mt-7 grid gap-4 md:grid-cols-3">
-                  {programs.map((program, idx) => (
-                    <article
-                      key={program.id}
-                      className="flex flex-col justify-between rounded-2xl border border-white/12 bg-white/[0.06] p-5 backdrop-blur-sm transition hover:border-white/25 hover:bg-white/[0.09]"
-                    >
-                      <div>
-                        <span className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-honey tabular-nums">
-                          0{idx + 1} · {program.duration || "Live"}
-                        </span>
-                        <h3 className="mt-2 font-display text-[1.5rem] leading-tight text-white">
-                          {featuredLabels[program.slug] || program.title}
-                        </h3>
-                        <p className="mt-2.5 text-[13px] leading-relaxed text-white/70">
-                          {program.summary}
-                        </p>
-                      </div>
-                      <Link
-                        href={`/features/${program.slug}`}
-                        className="mt-5 inline-flex items-center gap-1 text-[12.5px] font-semibold text-honey hover:underline"
-                      >
-                        Learn more
-                        <ArrowUpRight size={13} />
-                      </Link>
-                    </article>
-                  ))}
-                </div>
-              </div>
-            </Tray>
-          </ScrollReveal>
-        </section>
+        <ScrollReveal>
+          <FeaturedSessionsShowcase programs={programs} />
+        </ScrollReveal>
 
         {/* JOIN COMMUNITY & PLANS BAND */}
         <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-5 sm:pb-20 md:px-8">
@@ -535,40 +472,6 @@ export default async function HomePage() {
                       Become a mentor
                     </Link>
                   </div>
-                </div>
-
-                <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  {plans.map((plan) => (
-                    <Link
-                      key={plan.id}
-                      href="/pricing"
-                      className="group rounded-2xl border border-[#ece9e3] bg-[#faf9f7] p-4 transition hover:-translate-y-0.5 hover:border-navy/25 hover:bg-white hover:shadow-[0_10px_24px_-12px_rgba(12,18,30,0.12)]"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-[12px] font-semibold text-navy">
-                          {plan.name}
-                        </p>
-                        {plan.badgeLabel ? (
-                          <span className="rounded-full bg-[#fbf5e4] px-2 py-0.5 text-[10px] font-semibold text-honey-deep">
-                            {plan.badgeLabel}
-                          </span>
-                        ) : (
-                          <ArrowUpRight
-                            size={13}
-                            className="text-muted/60 transition group-hover:text-navy"
-                          />
-                        )}
-                      </div>
-                      <p className="mt-2.5 font-display text-3xl leading-none tracking-[-0.02em] text-navy tabular-nums">
-                        {plan.isFree
-                          ? "Free"
-                          : formatMoney(Number(plan.monthlyPrice))}
-                      </p>
-                      <p className="mt-1.5 text-[11.5px] text-muted">
-                        {plan.isFree ? "7-day trial" : "per month"}
-                      </p>
-                    </Link>
-                  ))}
                 </div>
               </div>
             </div>
