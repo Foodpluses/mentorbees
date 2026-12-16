@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Clock3,
   Award,
+  Star,
   Users,
   Wallet,
 } from "lucide-react";
@@ -12,6 +13,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatMoney } from "@/lib/utils";
 import { UpcomingSessionAlert } from "@/components/portal/UpcomingSessionAlert";
+import { StarRating } from "@/components/ui/StarRating";
 import {
   EmptyPanel,
   MetricTile,
@@ -27,41 +29,50 @@ export default async function MentorDashboardPage() {
   const session = await auth();
   if (!session?.user) return null;
 
-  const [profile, pending, upcoming, menteeIds, payouts] = await Promise.all([
-    prisma.mentorProfile.findUnique({
-      where: { userId: session.user.id },
-      include: { skills: true, weeklySlots: true },
-    }),
-    prisma.booking.count({
-      where: { mentorId: session.user.id, status: "PENDING" },
-    }),
-    prisma.booking.findMany({
-      where: {
-        mentorId: session.user.id,
-        status: { in: ["ACCEPTED", "PENDING"] },
-        startsAt: { gte: new Date() },
-      },
-      include: {
-        mentee: { select: { firstName: true, lastName: true, email: true } },
-      },
-      orderBy: { startsAt: "asc" },
-      take: 5,
-    }),
-    prisma.booking.findMany({
-      where: { mentorId: session.user.id },
-      select: { menteeId: true },
-      distinct: ["menteeId"],
-    }),
-    prisma.mentorPayout.findMany({
-      where: { mentorId: session.user.id },
-      orderBy: { createdAt: "desc" },
-      take: 3,
-    }),
-  ]);
+  const [profile, pending, upcoming, menteeIds, payouts, reviews] =
+    await Promise.all([
+      prisma.mentorProfile.findUnique({
+        where: { userId: session.user.id },
+        include: { skills: true, weeklySlots: true },
+      }),
+      prisma.booking.count({
+        where: { mentorId: session.user.id, status: "PENDING" },
+      }),
+      prisma.booking.findMany({
+        where: {
+          mentorId: session.user.id,
+          status: { in: ["ACCEPTED", "PENDING"] },
+          startsAt: { gte: new Date() },
+        },
+        include: {
+          mentee: { select: { firstName: true, lastName: true, email: true } },
+        },
+        orderBy: { startsAt: "asc" },
+        take: 5,
+      }),
+      prisma.booking.findMany({
+        where: { mentorId: session.user.id },
+        select: { menteeId: true },
+        distinct: ["menteeId"],
+      }),
+      prisma.mentorPayout.findMany({
+        where: { mentorId: session.user.id },
+        orderBy: { createdAt: "desc" },
+        take: 3,
+      }),
+      prisma.review.findMany({
+        where: { mentorId: session.user.id },
+        select: { rating: true },
+      }),
+    ]);
 
   const pendingPayoutCents = payouts
     .filter((p) => p.status === "PENDING")
     .reduce((sum, p) => sum + p.amountCents, 0);
+  const avgRating =
+    reviews.length > 0
+      ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
+      : null;
 
   return (
     <div className="space-y-6">
@@ -120,6 +131,16 @@ export default async function MentorDashboardPage() {
             </span>
             <span className="hidden size-[3px] rounded-full bg-muted/50 sm:inline-block" aria-hidden />
             <span className="inline-flex items-center gap-1.5">
+              <span className="text-muted">Rating</span>
+              <StarRating
+                value={avgRating}
+                reviewCount={reviews.length}
+                showValue
+                size={12}
+              />
+            </span>
+            <span className="hidden size-[3px] rounded-full bg-muted/50 sm:inline-block" aria-hidden />
+            <span className="inline-flex items-center gap-1.5">
               <span className="text-muted">Weekly slots</span>
               <span className="font-semibold text-navy tabular-nums">
                 {profile?.weeklySlots.length || 0} open
@@ -169,7 +190,7 @@ export default async function MentorDashboardPage() {
       </Tray>
 
       <div
-        className="mb-in grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        className="mb-in grid gap-3 sm:grid-cols-2 xl:grid-cols-5"
         style={{ ["--mb-delay" as string]: "80ms" }}
       >
         <MetricTile
@@ -184,6 +205,13 @@ export default async function MentorDashboardPage() {
           value={menteeIds.length}
           icon={Users}
           href="/mentor/mentees"
+        />
+        <MetricTile
+          label="Avg rating"
+          value={avgRating != null ? avgRating.toFixed(1) : "—"}
+          icon={Star}
+          href="/mentor/profile"
+          accent={avgRating != null && avgRating >= 4.5 ? "honey" : "default"}
         />
         <MetricTile
           label="Weekly slots"

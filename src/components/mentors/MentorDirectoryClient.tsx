@@ -11,9 +11,9 @@ import {
   MapPin,
   Search,
   SlidersHorizontal,
-  Star,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { StarRating } from "@/components/ui/StarRating";
 import { cn, formatMoney, initials } from "@/lib/utils";
 
 export type MentorCardData = {
@@ -334,6 +334,14 @@ export function MentorDirectoryClient({
                         <p className="truncate text-[12.5px] text-ink-soft">
                           {mentor.designation}
                         </p>
+                        <div className="mt-1.5">
+                          <StarRating
+                            value={mentor.avgRating}
+                            reviewCount={mentor.reviewCount}
+                            showValue
+                            size={13}
+                          />
+                        </div>
                       </div>
                     </div>
 
@@ -356,33 +364,23 @@ export function MentorDirectoryClient({
                     </button>
                   </div>
 
-                  {/* Badges row: Match %, Featured, Rating */}
-                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                    {mentor.matchScore !== null && mentor.matchScore > 0 ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
-                        {mentor.matchScore}% skill match
-                      </span>
-                    ) : null}
-                    {mentor.isFeatured ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-honey/20 px-2.5 py-0.5 text-[11px] font-semibold text-navy">
-                        <Award size={11} />
-                        Featured
-                      </span>
-                    ) : null}
-                    {mentor.avgRating !== null ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#f4f2ee] px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-navy">
-                        <Star
-                          size={11}
-                          className="fill-honey text-honey-deep"
-                        />
-                        {mentor.avgRating.toFixed(1)} ({mentor.reviewCount})
-                      </span>
-                    ) : (
-                      <span className="rounded-full bg-[#f4f2ee] px-2.5 py-0.5 text-[11px] font-medium text-muted">
-                        New mentor
-                      </span>
-                    )}
-                  </div>
+                  {/* Badges row: Match %, Featured */}
+                  {(mentor.matchScore !== null && mentor.matchScore > 0) ||
+                  mentor.isFeatured ? (
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                      {mentor.matchScore !== null && mentor.matchScore > 0 ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                          {mentor.matchScore}% skill match
+                        </span>
+                      ) : null}
+                      {mentor.isFeatured ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-honey/20 px-2.5 py-0.5 text-[11px] font-semibold text-navy">
+                          <Award size={11} />
+                          Featured
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : null}
 
                   {/* Metadata line */}
                   <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">

@@ -314,8 +314,17 @@ export async function leaveMentorReview(formData: FormData) {
     },
   });
 
+  const mentorProfile = await prisma.mentorProfile.findUnique({
+    where: { userId: booking.mentorId },
+    select: { id: true },
+  });
+
   revalidatePath("/mentee/meetings");
   revalidatePath("/mentors");
+  revalidatePath("/mentee/mentors");
+  revalidatePath("/mentor");
+  revalidatePath("/mentor/profile");
+  if (mentorProfile) revalidatePath(`/mentors/${mentorProfile.id}`);
   redirect("/mentee/meetings?reviewed=1");
 }
 

@@ -9,10 +9,10 @@ import {
   MapPin,
   MessageSquare,
   ShieldCheck,
-  Star,
 } from "lucide-react";
 import { startConversationWithMentor } from "@/app/interactions/actions";
 import { BookMentorForm } from "@/components/mentee/BookMentorForm";
+import { StarRating } from "@/components/ui/StarRating";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { StatusPill, Tray } from "@/components/ui/Surface";
 import { auth } from "@/lib/auth";
@@ -150,13 +150,13 @@ export default async function MentorDetailPage({
                       {formatMoney(Number(mentor.hourlyRate), mentor.rateCurrency)}
                       <span className="font-normal text-white/70">/ hr</span>
                     </span>
-                    {avgRating ? (
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-white">
-                        <Star size={13} className="fill-honey text-honey" />
-                        {avgRating.toFixed(1)} ({reviews.length} review
-                        {reviews.length === 1 ? "" : "s"})
-                      </span>
-                    ) : null}
+                    <StarRating
+                      value={avgRating}
+                      reviewCount={reviews.length}
+                      showValue
+                      size={14}
+                      tone="dark"
+                    />
                     {completedCount > 0 ? (
                       <span>{completedCount} completed sessions</span>
                     ) : null}
@@ -399,12 +399,12 @@ export default async function MentorDetailPage({
                       What mentees say
                     </h2>
                   </div>
-                  {avgRating ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#faf9f7] px-3 py-1 text-[13px] font-semibold text-navy">
-                      <Star size={13.5} className="fill-honey text-honey-deep" />
-                      {avgRating.toFixed(1)} / 5 ({reviews.length})
-                    </span>
-                  ) : null}
+                  <StarRating
+                    value={avgRating}
+                    reviewCount={reviews.length}
+                    showValue
+                    size={15}
+                  />
                 </div>
 
                 {reviews.length === 0 ? (
@@ -424,13 +424,7 @@ export default async function MentorDetailPage({
                             {rev.reviewer.firstName}{" "}
                             {rev.reviewer.lastName.charAt(0)}.
                           </p>
-                          <div className="flex items-center gap-1 text-[12px] font-semibold text-navy">
-                            <Star
-                              size={12}
-                              className="fill-honey text-honey-deep"
-                            />
-                            {rev.rating}.0
-                          </div>
+                          <StarRating value={rev.rating} size={13} showValue />
                         </div>
                         {rev.comment ? (
                           <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">

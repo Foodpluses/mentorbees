@@ -4,12 +4,12 @@ import {
   Award,
   CalendarDays,
   MessageSquare,
-  Star,
   Video,
 } from "lucide-react";
 import { Suspense } from "react";
 import { leaveMentorReview } from "@/app/interactions/actions";
 import { BookingMaterialsPanel } from "@/components/portal/BookingMaterialsPanel";
+import { StarRating, StarRatingInput } from "@/components/ui/StarRating";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { PageHeader, StatusPill, Tray } from "@/components/ui/Surface";
 import { ToastFromQuery } from "@/components/ui/ToastFromQuery";
@@ -227,39 +227,36 @@ export default async function MenteeMeetingsPage() {
                 {booking.status === "COMPLETED" ? (
                   <div className="mt-4 border-t border-line pt-4">
                     {booking.review ? (
-                      <p className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink-soft">
-                        <Star size={13.5} className="fill-honey text-honey" />
-                        You rated this session {booking.review.rating} / 5
-                      </p>
+                      <div className="flex flex-wrap items-center gap-2 text-[12.5px] font-medium text-ink-soft">
+                        <span>You rated this session</span>
+                        <StarRating value={booking.review.rating} size={14} showValue />
+                      </div>
                     ) : (
                       <form
                         action={leaveMentorReview}
-                        className="grid gap-3 rounded-xl border border-line bg-[#faf9f7] p-3.5 sm:grid-cols-[120px_1fr_auto]"
+                        className="rounded-xl border border-line bg-[#faf9f7] p-3.5"
                       >
                         <input
                           type="hidden"
                           name="bookingId"
                           value={booking.id}
                         />
-                        <select
-                          name="rating"
-                          defaultValue="5"
-                          className="admin-input"
-                        >
-                          <option value="5">5 · Excellent</option>
-                          <option value="4">4 · Great</option>
-                          <option value="3">3 · Good</option>
-                          <option value="2">2 · Fair</option>
-                          <option value="1">1 · Poor</option>
-                        </select>
-                        <input
-                          name="comment"
-                          placeholder="Leave a quick review for your mentor…"
-                          className="admin-input"
-                        />
-                        <SubmitButton loadingText="Submitting…">
-                          Submit review
-                        </SubmitButton>
+                        <p className="text-[12px] font-semibold text-navy">
+                          Rate your mentor
+                        </p>
+                        <div className="mt-2">
+                          <StarRatingInput name="rating" defaultValue={5} />
+                        </div>
+                        <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                          <input
+                            name="comment"
+                            placeholder="Optional comment for your mentor…"
+                            className="admin-input flex-1"
+                          />
+                          <SubmitButton loadingText="Submitting…">
+                            Submit review
+                          </SubmitButton>
+                        </div>
                       </form>
                     )}
                   </div>
