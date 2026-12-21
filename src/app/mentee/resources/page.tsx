@@ -7,7 +7,12 @@ export const dynamic = "force-dynamic";
 
 export default async function MenteeResourcesPage() {
   const [programs, posts] = await Promise.all([
-    prisma.sessionProgram.findMany({ orderBy: { sortOrder: "asc" } }),
+    prisma.sessionProgram.findMany({
+      orderBy: { sortOrder: "asc" },
+      include: {
+        _count: { select: { resources: { where: { published: true } } } },
+      },
+    }),
     prisma.blogPost.findMany({
       where: { publishedAt: { not: null } },
       orderBy: { publishedAt: "desc" },
@@ -61,12 +66,17 @@ export default async function MenteeResourcesPage() {
                   <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
                     {program.summary}
                   </p>
+                  {program._count.resources > 0 ? (
+                    <p className="mt-2 text-[12px] font-semibold text-honey-deep">
+                      {program._count.resources} recording{program._count.resources === 1 ? "" : "s"} & resource{program._count.resources === 1 ? "" : "s"}
+                    </p>
+                  ) : null}
                 </div>
                 <Link
-                  href={`/features/${program.slug}`}
+                  href={`/features/${program.slug}${program._count.resources > 0 ? "#resources" : ""}`}
                   className="mt-4 inline-flex items-center gap-1 text-[12.5px] font-semibold text-navy group-hover:underline"
                 >
-                  Explore track
+                  {program._count.resources > 0 ? "Open recordings & resources" : "Explore track"}
                   <ArrowUpRight size={13} />
                 </Link>
               </article>

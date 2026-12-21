@@ -9,6 +9,8 @@ import {
   Users,
 } from "lucide-react";
 import { StatusPill, Tray } from "@/components/ui/Surface";
+import { ProgramResourceLibrary } from "@/components/landing/ProgramResourceLibrary";
+import type { ProgramResourceView } from "@/lib/program-resources";
 
 export type FeatureProgram = {
   slug: string;
@@ -57,9 +59,13 @@ const FALLBACK_IMAGE = "/brand/photos/session.jpg";
 export function FeatureProgramDetail({
   program,
   related = [],
+  resources = [],
+  signedIn = false,
 }: {
   program: FeatureProgram;
   related?: FeatureProgram[];
+  resources?: ProgramResourceView[];
+  signedIn?: boolean;
 }) {
   const hero = program.heroImage || program.coverImage || FALLBACK_IMAGE;
   const cover = program.coverImage || program.heroImage || FALLBACK_IMAGE;
@@ -170,6 +176,12 @@ export function FeatureProgramDetail({
             </div>
           </Tray>
         ) : null}
+
+        <ProgramResourceLibrary
+          resources={resources}
+          signedIn={signedIn}
+          loginHref={`/login?next=/features/${program.slug}`}
+        />
 
         <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
           {/* Story body + image */}

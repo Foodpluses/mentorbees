@@ -470,6 +470,31 @@ model SessionProgram {
   sortOrder   Int      @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  resources ProgramResource[]
+}
+
+model ProgramResource {
+  id          String   @id @default(cuid())
+  programId   String
+  title       String
+  kind        String   @default("link")
+  url         String?
+  fileName    String?
+  mimeType    String?
+  sizeBytes   Int?
+  notes       String?  @db.Text
+  sessionLabel String?
+  accessMode  String   @default("view")
+  visibility  String   @default("members")
+  published   Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  program SessionProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@index([programId, sortOrder])
 }
 
 model JobPost {

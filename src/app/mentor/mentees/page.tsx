@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { BooksScene } from "@/components/illustrations/LearningScenes";
-import { MentorJobsBoard, type MentorJobCard } from "@/components/mentor/MentorJobsBoard";
 import { auth } from "@/lib/auth";
+import { loadJobBoard } from "@/lib/jobs/board";
 import { prisma } from "@/lib/prisma";
-import { contactPolicyCopy } from "@/lib/safety/contact-filter";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +10,7 @@ export default async function MentorMenteesPage() {
   const session = await auth();
   if (!session?.user) return null;
 
-  const [bookings, openPosts, myInterests] = await Promise.all([
+  const [bookings, jobCards] = await Promise.all([
     prisma.booking.findMany({
       where: { mentorId: session.user.id },
       include: {
@@ -27,50 +26,8 @@ export default async function MentorMenteesPage() {
       },
       orderBy: { startsAt: "desc" },
     }),
-    prisma.jobPost.findMany({
-      where: { status: "OPEN" },
-      include: {
-        postedBy: { select: { id: true, firstName: true, lastName: true } },
-        skills: { take: 4 },
-        technologies: { take: 6 },
-        industries: { take: 2 },
-        attachments: {
-          select: {
-            id: true,
-            fileName: true,
-            fileUrl: true,
-            mimeType: true,
-            sizeBytes: true,
-          },
-        },
-      },
-      orderBy: { createdAt: "desc" },
-      take: 40,
-    }),
-    prisma.jobInterest.findMany({
-      where: { mentorId: session.user.id },
-      select: { jobPostId: true, status: true },
-    }),
+    loadJobBoard(session.user.id),
   ]);
-
-  const interestByPost = new Map(
-    myInterests.map((i) => [i.jobPostId, i.status] as const),
-  );
-
-  const jobCards: MentorJobCard[] = openPosts.map((post) => ({
-    id: post.id,
-    title: post.title,
-    description: post.description,
-    duration: post.duration,
-    createdAt: post.createdAt.toISOString(),
-    postedBy: post.postedBy,
-    skills: post.skills.map((s) => ({ name: s.name })),
-    technologies: post.technologies.map((t) => ({ name: t.name })),
-    industries: post.industries.map((i) => ({ name: i.name })),
-    attachments: post.attachments,
-    interestStatus: interestByPost.get(post.id) || null,
-    isOwn: post.postedBy.id === session.user.id,
-  }));
 
   const byMentee = new Map<
     string,
@@ -136,12 +93,22 @@ export default async function MentorMenteesPage() {
         )}
       </section>
 
-      <section className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-2xl text-navy">Open help requests</h2>
+      <section className="mb-tray p-1.5">
+        <div className="mb-card flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-display text-2xl text-navy">Posted jobs</h2>
+            <p className="mt-1 text-[13px] text-ink-soft">
+              {jobCards.filter((j) => j.status === "OPEN").length} open requests you can review and apply to.
+            </p>
+          </div>
+          <Link
+            href="/mentor/jobs"
+            className="inline-flex h-10 items-center rounded-full bg-navy px-5 text-[13px] font-semibold text-white"
+            style={{ color: "#ffffff" }}
+          >
+            Browse jobs
+          </Link>
         </div>
-        <p className="text-[12px] text-muted">{contactPolicyCopy()}</p>
-        <MentorJobsBoard posts={jobCards} />
       </section>
     </div>
   );

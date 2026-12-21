@@ -15,6 +15,7 @@ import {
 } from "@/app/admin/programs/actions";
 import { Field } from "@/components/admin/AdminForm";
 import { ProgramForm } from "@/components/admin/ProgramForm";
+import { ProgramResourcesManager } from "@/components/admin/ProgramResourcesManager";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { PageHeader, Panel, StatusPill, Tray } from "@/components/ui/Surface";
 import { ToastFromQuery } from "@/components/ui/ToastFromQuery";
@@ -29,6 +30,9 @@ export default async function AdminProgramsPage() {
   const [programs, section] = await Promise.all([
     prisma.sessionProgram.findMany({
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      include: {
+        resources: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] },
+      },
     }),
     getLandingProgramsConfig(),
   ]);
@@ -204,6 +208,10 @@ export default async function AdminProgramsPage() {
                   action={updateProgram}
                   program={program}
                   sortDefault={program.sortOrder}
+                />
+                <ProgramResourcesManager
+                  programId={program.id}
+                  resources={program.resources}
                 />
               </div>
             </Tray>

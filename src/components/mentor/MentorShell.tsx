@@ -16,6 +16,7 @@ import {
   Users,
   Wallet,
   BookOpen,
+  Briefcase,
   UserRound,
   X,
   CalendarCheck2,
@@ -32,6 +33,7 @@ const primaryNav = [
   { href: "/mentor", label: "Home", icon: Home, exact: true },
   { href: "/mentor/bookings", label: "Bookings", icon: CalendarCheck2 },
   { href: "/mentor/mentees", label: "Mentees", icon: Users },
+  { href: "/mentor/jobs", label: "Jobs", icon: Briefcase },
   { href: "/mentor/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/mentor/availability", label: "Availability", icon: Clock3 },
 ];

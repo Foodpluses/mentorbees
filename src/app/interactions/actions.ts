@@ -179,27 +179,43 @@ export async function requestMentorBooking(formData: FormData) {
   redirect("/mentee/meetings?booked=1");
 }
 
-export async function expressJobInterest(formData: FormData) {
+export type JobInterestResult =
+  | { ok: true; conversationId: string }
+  | { ok: false; error: string };
+
+export async function expressJobInterest(
+  formData: FormData,
+): Promise<JobInterestResult> {
   const session = await requireUser();
   const jobPostId = str(formData, "jobPostId");
   const message = str(formData, "message");
-  if (message) assertNoContactSharing(message);
 
   const mentor = await prisma.mentorProfile.findUnique({
     where: { userId: session.user.id },
     select: { id: true, isApproved: true, userId: true },
   });
-  if (!mentor?.isApproved) throw new Error("Approved mentor profile required");
+  if (!mentor?.isApproved) {
+    return { ok: false, error: "Your mentor profile needs approval before you can apply." };
+  }
 
   const post = await prisma.jobPost.findUnique({
     where: { id: jobPostId },
     select: { id: true, status: true, postedById: true, title: true },
   });
   if (!post || post.status !== "OPEN") {
-    throw new Error("That post isn’t open anymore.");
+    return { ok: false, error: "That post isn’t open anymore." };
   }
   if (post.postedById === session.user.id) {
-    throw new Error("You can’t respond to your own post.");
+    return { ok: false, error: "You can’t apply to your own post." };
+  }
+
+  try {
+    if (message) assertNoContactSharing(message);
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Remove contact details from your note.",
+    };
   }
 
   await prisma.jobInterest.upsert({
@@ -229,8 +245,8 @@ export async function expressJobInterest(formData: FormData) {
       `I’m interested in helping with your post “${post.title}”. Happy to discuss the next step on Mentorbees.`,
   });
 
-  revalidateChat(["/mentor/mentees", "/mentee/posts", "/posts"]);
-  redirect(`/mentor/messages?c=${conversation.id}&interested=1`);
+  revalidateChat(["/mentor/mentees", "/mentor/jobs", "/mentee/posts", "/posts"]);
+  return { ok: true, conversationId: conversation.id };
 }
 
 export async function respondToJobInterest(formData: FormData) {
@@ -281,7 +297,7 @@ export async function respondToJobInterest(formData: FormData) {
     });
   }
 
-  revalidateChat(["/mentee/posts"]);
+  revalidateChat(["/mentee/posts", "/mentor/jobs", "/mentor/mentees", "/posts"]);
   redirect("/mentee/posts?updated=1");
 }
 
