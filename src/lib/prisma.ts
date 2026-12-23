@@ -35,10 +35,10 @@ function getPrismaClient() {
   if (existing) {
     void existing.$disconnect().catch(() => undefined);
   }
+  // Always cache: the proxy below calls this on every query, so an uncached
+  // client would open a new connection pool each time.
   const client = createPrismaClient();
-  if (process.env.NODE_ENV !== "production") {
-    globalForPrisma.prisma = client;
-  }
+  globalForPrisma.prisma = client;
   return client;
 }
 
